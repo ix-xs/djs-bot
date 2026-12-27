@@ -88,15 +88,37 @@ export default defineCommand({
 - **`ui.separator`** is a gap between two blocks, with a line unless you pass
   `divider: false`.
 - **`ui.section`** puts text on the left and an accessory on the right: a
-  `ui.thumbnail(url)` or a button. `text` is one block of markdown, or an array
-  of up to three.
+  `ui.thumbnail(url)`, a button or an [overflow menu](/components/overflow-menus/).
+  `text` is one block of markdown, or an array of up to three.
+- **`ui.thumbnail`** takes the alternative text, or
+  `{ description, size, spoiler }`. `size` is `"small"`, `"medium"`, `"large"`,
+  or a responsive size.
+- **`ui.collapsible`** hides content behind headers, see
+  [below](#collapsible-content).
 - **`ui.gallery`** shows images or videos by URL. It accepts
   `attachment://name` for a file sent with the same message.
 - **`ui.file`** displays a file sent with the same message.
-- **`ui.row`** holds buttons or a select menu, exactly as in a classic message.
+- **`ui.row`** holds buttons or a select menu, exactly as in a classic message,
+  and overflow menus next to the buttons.
 
 `CloseTicket` is the button from [Buttons](/components/buttons/). Uploading
 files is covered in [Embeds and attachments](/messages/embeds-and-attachments/).
+
+## Collapsible content
+
+The reader opens and closes each item on their side: no interaction reaches the
+bot, and there is nothing to handle.
+
+```ts
+ui.collapsible(
+  { label: "Rules", description: "Read them first", content: "1. Be kind\n2. No spam", expanded: true },
+  { label: "Links", content: ["Useful pages:", ui.row(ui.linkButton("Docs", "https://example.com/docs"))] },
+);
+```
+
+`content` is text, a component, or an array of both: rows, sections, text,
+galleries, files and separators. A collapsible goes at the top level of the
+message or in a container, not in another collapsible.
 
 ## Rows and link buttons
 
@@ -157,7 +179,10 @@ Every option, property and type, with what it accepts and returns, is in the API
 
 - `ui`: Terse component factories.
 - `ContainerOptions`: Appearance options for a `ui.container`.
-- `ContainerChild`: A display component that can live inside a `ui.container`: a text block, separator, section, media gallery, file, or an action row of buttons/selects.
+- `ContainerChild`: What can live inside a `ui.container`.
+- `CollapsibleItemOptions`: One item of a `ui.collapsible`.
+- `CollapsibleChild`: What an item of a `ui.collapsible` can show.
+- `ThumbnailOptions`: Options for `ui.thumbnail`.
 - `PollOptions`: Options for `ui.poll`.
 
 ## Limits and errors
@@ -168,6 +193,8 @@ Every option, property and type, with what it accepts and returns, is in the API
 | Buttons in a row | 5 |
 | Select menus in a row | 1 |
 | Text blocks in a section | 3 |
+| Items in a collapsible | 1 to 10 |
+| Label and description of an item | 100 characters each |
 | Poll duration | 1 to 768 hours |
 
 The `ui` helpers add no checks of their own. A message that breaks a rule, such
@@ -178,6 +205,7 @@ handler.
 ## See also
 
 - [Buttons](/components/buttons/) and [Select menus](/components/select-menus/) for the components a row holds
+- [Overflow menus](/components/overflow-menus/) for the actions behind a ... button
 - [Pagination and confirmation](/components/pagination/), whose pages can be V2 messages
 - [Embeds and attachments](/messages/embeds-and-attachments/) for the classic format and for uploading files
 - [Events and intents](/events/events-and-intents/) for the poll vote events

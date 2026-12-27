@@ -30,7 +30,7 @@ Move one command at a time. Nothing forces a big-bang rewrite.
 ### What do I need installed?
 
 Node **22.23.4 or later on Node 22, 24.22.1 or later on Node 24, or 26.12.1 or later**, plus
-`@ix-xs/djs-bot` and `discord.js` **14.27 or newer**. `tsx` is optional and lets `dev` and `start`
+`@ix-xs/djs-bot` and `discord.js` **14.29 or newer**. `tsx` is optional and lets `dev` and `start`
 run TypeScript with no build step.
 
 Node 23 and 25 are not supported, nor anything before 22. Releases before
@@ -51,7 +51,7 @@ compile-time safety.
 | | Global | Guild |
 | --- | --- | --- |
 | Where | Every server the bot is in | The listed servers only |
-| Propagation | Up to an hour | Instant |
+| Propagation | Once each Discord client has refreshed its copy | Instant |
 | Declare with | nothing (the default) | `guilds: ["id"]` |
 
 Use guild commands for admin tools and for development, global for everything

@@ -11,7 +11,7 @@ npm install -D tsx typescript @types/node
 | Requirement | |
 | --- | --- |
 | Node.js | 22.23.4 or later on 22, 24.22.1 or later on 24, 26.12.1 or later. Node.js 23 and 25 are not supported |
-| discord.js | 14.27 or later on 14, installed by you (peer dependency) |
+| discord.js | 14.29 or later on 14, installed by you (peer dependency) |
 | Modules | ES modules and CommonJS. Three entry points: `@ix-xs/djs-bot`, `@ix-xs/djs-bot/plugins`, `@ix-xs/djs-bot/testing` |
 | TypeScript | Declarations included. `tsx` runs `.ts` files without a build step; it is optional |
 | Dependencies | One: `@ix-xs/node-comfort` 3.0 |

@@ -193,6 +193,10 @@ it("reads the picked values", async () => {
 });
 ```
 
+`harness.menuItem` runs an action of an
+[overflow menu](/components/overflow-menus/), with the same input as
+`harness.button`.
+
 A command that opens a modal records a `modal` entry, whose `content` is the
 built `ModalBuilder`. The modal handler is tested on its own, with the submitted
 values:

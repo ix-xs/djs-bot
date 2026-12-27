@@ -90,16 +90,37 @@ export default defineCommand({
 - **`ui.separator`** est un espace entre deux blocs, avec un trait sauf si vous
   passez `divider: false`.
 - **`ui.section`** place du texte à gauche et un accessoire à droite : un
-  `ui.thumbnail(url)` ou un bouton. `text` est un bloc de markdown, ou un tableau
-  de trois au plus.
+  `ui.thumbnail(url)`, un bouton ou un [menu d'actions](/components/overflow-menus/).
+  `text` est un bloc de markdown, ou un tableau de trois au plus.
+- **`ui.thumbnail`** prend le texte alternatif, ou
+  `{ description, size, spoiler }`. `size` vaut `"small"`, `"medium"`,
+  `"large"`, ou une taille adaptative.
+- **`ui.collapsible`** cache du contenu derrière des en-têtes, voir
+  [plus bas](#collapsible-content).
 - **`ui.gallery`** affiche des images ou des vidéos à partir de leur URL. Elle
   accepte `attachment://name` pour un fichier envoyé avec le même message.
 - **`ui.file`** affiche un fichier envoyé avec le même message.
 - **`ui.row`** contient des boutons ou un menu de sélection, exactement comme dans
-  un message classique.
+  un message classique, et des menus d'actions à côté des boutons.
 
 `CloseTicket` est le bouton de [Boutons](/components/buttons/). L'envoi de
 fichiers est traité dans [Embeds et pièces jointes](/messages/embeds-and-attachments/).
+
+## Contenu repliable
+
+Le lecteur ouvre et ferme chaque élément de son côté : aucune interaction
+n'arrive au bot, il n'y a donc rien à gérer.
+
+```ts
+ui.collapsible(
+  { label: "Rules", description: "Read them first", content: "1. Be kind\n2. No spam", expanded: true },
+  { label: "Links", content: ["Useful pages:", ui.row(ui.linkButton("Docs", "https://example.com/docs"))] },
+);
+```
+
+`content` est du texte, un composant, ou un tableau des deux : rangées,
+sections, texte, galeries, fichiers et séparateurs. Un bloc repliable se place au
+premier niveau du message ou dans un conteneur, pas dans un autre bloc repliable.
 
 ## Rangées et boutons de lien
 
@@ -161,7 +182,10 @@ Chaque option, propriété et type, avec ce qu'il accepte et renvoie, est dans l
 
 - `ui` : Fabriques de composants concises.
 - `ContainerOptions` : Options d'apparence d'un `ui.container`.
-- `ContainerChild` : Un composant d'affichage pouvant se placer dans un `ui.container` : un bloc de texte, un séparateur, une section, une galerie de médias, un fichier, ou une rangée d'actions de boutons/menus de sélection.
+- `ContainerChild` : Ce qui peut se placer dans un `ui.container`.
+- `CollapsibleItemOptions` : Un élément d'un `ui.collapsible`.
+- `CollapsibleChild` : Ce qu'un élément d'un `ui.collapsible` peut montrer.
+- `ThumbnailOptions` : Options de `ui.thumbnail`.
 - `PollOptions` : Options de `ui.poll`.
 
 ## Limites et erreurs
@@ -172,6 +196,8 @@ Chaque option, propriété et type, avec ce qu'il accepte et renvoie, est dans l
 | Boutons dans une rangée | 5 |
 | Menus de sélection dans une rangée | 1 |
 | Blocs de texte dans une section | 3 |
+| Éléments dans un bloc repliable | 1 à 10 |
+| Libellé et description d'un élément | 100 caractères chacun |
 | Durée d'un sondage | 1 à 768 heures |
 
 Les helpers `ui` n'ajoutent aucune vérification. Un message qui enfreint une
@@ -182,6 +208,7 @@ autre échec dans un gestionnaire.
 ## Voir aussi
 
 - [Boutons](/components/buttons/) et [Menus de sélection](/components/select-menus/) pour les composants qu'une rangée contient
+- [Menus d'actions](/components/overflow-menus/) pour les actions derrière un bouton ...
 - [Pagination et confirmation](/components/pagination/), dont les pages peuvent être des messages V2
 - [Embeds et pièces jointes](/messages/embeds-and-attachments/) pour le format classique et l'envoi de fichiers
 - [Événements et intents](/events/events-and-intents/) pour les événements de vote des sondages

@@ -178,8 +178,8 @@ Si un mot de la documentation vous est inconnu, il est défini ici.
 
 **Serveur de développement**
 : Un serveur de test qui reflète toutes les commandes, pour que les changements
-  apparaissent instantanément au lieu de se propager globalement pendant jusqu'à
-  une heure.
+  apparaissent instantanément, alors qu'une commande globale attend que chaque
+  client Discord rafraîchisse sa copie.
 
 **Mode d'introspection**
 : La façon dont `deploy`, `clear`, `doctor` et `explain` importent votre fichier

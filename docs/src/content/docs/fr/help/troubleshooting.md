@@ -232,7 +232,7 @@ propriétaire du serveur (personne ne peut modérer le propriétaire).
 
 ### Un salon s'appelle `___hidden___`
 
-À partir du 16 novembre 2026, Discord n'envoie plus aux bots les détails des
+Depuis le 16 novembre 2026, Discord n'envoie plus aux bots les détails des
 salons qu'ils ne peuvent pas voir : le nom est remplacé et le salon est signalé.
 Filtrez-les avant de lister ou de compter des salons :
 

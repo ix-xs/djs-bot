@@ -337,7 +337,7 @@ français.
 | [`DJSBOT_E041`](#djsbot_e041) | `Capability conflict` | Démarrage |
 | [`DJSBOT_E050`](#djsbot_e050) | `Invalid option value` | Réservé |
 | [`DJSBOT_E060`](#djsbot_e060) | `Loader error` | Démarrage |
-| [`DJSBOT_E070`](#djsbot_e070) | `Privileged intent required` | Réservé |
+| [`DJSBOT_E070`](#djsbot_e070) | `Privileged intent required` | `bot.start()` |
 | [`DJSBOT_E080`](#djsbot_e080) | `Invalid job schedule` | Définition |
 
 « Définition » signifie que l'erreur est levée par l'appel `define*()` lui-même,
@@ -392,10 +392,11 @@ Lancez `npx djs-bot explain` pour voir tout ce qui a été chargé.
 ### `DJSBOT_E011`
 
 **`Duplicate component id`** : deux composants partagent le même identifiant.
-Les identifiants de bouton, de menu de sélection et de modale doivent être
-uniques pour chaque type.
+Les identifiants de bouton, d'action de menu, de menu de sélection et de modale
+doivent être uniques pour chaque type.
 
-Deux boutons, deux menus de sélection ou deux modales partagent un `id`. Les
+Deux boutons, deux actions de menu, deux menus de sélection ou deux modales
+partagent un `id`. Les
 identifiants sont uniques par type, donc un bouton et une modale peuvent utiliser
 le même. Mettez-les dans un espace de noms pour éviter les ennuis : `ticket:close`,
 `poll:vote`.
@@ -427,8 +428,8 @@ nom est vide ou dépasse 32 caractères.
 de modale ne doivent pas être vides ni contenir `$` (réservé comme séparateur du
 customId). Utilisez `:` ou `-` pour les préfixer.
 
-Levée par `defineButton`, les définitions de menus de sélection et `defineModal`
-quand l'`id` est vide, contient `$`, ou dépasse 100 caractères.
+Levée par `defineButton`, `defineMenuItem`, les définitions de menus de sélection
+et `defineModal` quand l'`id` est vide, contient `$`, ou dépasse 100 caractères.
 
 ### `DJSBOT_E014`
 
@@ -614,14 +615,16 @@ pour les suffixes que le chargeur reconnaît.
 
 ### `DJSBOT_E070`
 
-**`Privileged intent required`** : un événement a besoin d'un intent privilégié.
-Activez-le dans le Developer Portal, ou définissez `intents: "auto"`.
+**`Privileged intent required`** : un intent privilégié est nécessaire.
+Activez-le dans le Developer Portal (Bot > Privileged Gateway Intents), ou
+retirez-le avec `intents: { remove: [...] }`.
 
-Réservé. La version actuelle ne le lève jamais. Quand la sélection automatique
-des intents en inclut un privilégié, le framework journalise un avertissement au
-chargement, et `djs-bot doctor` et `djs-bot explain` listent les intents
-concernés. Si l'un d'eux n'est pas activé dans le Developer Portal, c'est la
-connexion elle-même qui échoue, avec l'erreur discord.js `DisallowedIntents`.
+Levée par `bot.start()` quand Discord refuse la connexion parce qu'un intent
+privilégié n'est pas activé. Le détail nomme les intents privilégiés que le bot
+demande, et `cause` contient l'erreur d'origine. Avant cela, le framework
+journalise un avertissement au chargement, et `djs-bot doctor` et
+`djs-bot explain` listent les mêmes intents. Avec `sharding`, c'est le shard
+refusé qui la lève.
 
 Activez l'intent sous **Bot**, **Privileged Gateway Intents** :
 

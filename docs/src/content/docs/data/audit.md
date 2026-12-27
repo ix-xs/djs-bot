@@ -120,8 +120,8 @@ storeAuditSink(store, { namespace: "audit", ttl: "90d" })
 
 `loggerAuditSink()` logs each entry at `info` level with the message
 `audit: <action>` and the entry under the `audit` field. It takes an optional
-[logger](/production/logging/) and otherwise creates its own, so it works
-inline in the configuration.
+[logger](/production/logging/) and otherwise writes to the one of the bot, with
+its level and its format.
 
 Any object with a `record` function, and optionally a `query` function, is a
 sink:

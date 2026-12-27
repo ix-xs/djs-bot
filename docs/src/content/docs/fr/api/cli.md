@@ -135,7 +135,9 @@ Le fichier va dans `<features>/<name>/<name>.<suffix>.ts`, où `<features>` est
 `src/features` quand ce dossier existe et `features` sinon, et `<name>` est votre
 nom en kebab-case. `generate command warn` crée
 `src/features/warn/warn.command.ts`, et `generate user "User info"` crée
-`src/features/user-info/user-info.user.ts`.
+`src/features/user-info/user-info.user.ts`. Un chemin place le fichier dans le
+dossier qu'il nomme : `generate command tickets/open` crée
+`src/features/tickets/open.command.ts`.
 
 | Type | Suffixe du fichier | Crée |
 | --- | --- | --- |
@@ -145,6 +147,7 @@ nom en kebab-case. `generate command warn` crée
 | `event` | `.event.ts` | Un écouteur d'événement de la passerelle, sur `guildMemberAdd` pour partir de quelque chose. |
 | `trigger` | `.trigger.ts` | Une réponse automatique aux messages qui reconnaît le nom comme mot-clé. |
 | `button` | `.button.ts` | Un bouton routé avec un paramètre typé. |
+| `menuitem` | `.menuitem.ts` | Une action d'un menu d'actions avec un paramètre typé. |
 | `select` | `.select.ts` | Un menu de sélection. |
 | `modal` | `.modal.ts` | Une modale avec un champ paragraphe. |
 | `service` | `.service.ts` | Un service injectable. |
@@ -175,8 +178,9 @@ Lance le bot pour le développement, avec `NODE_ENV=development` :
   surveillance de Node).
 - Les commandes sont déployées à chaque démarrage, par défaut. Avec un serveur de
   développement, **toutes** les commandes sont reflétées vers ce serveur, où les
-  changements apparaissent aussitôt. Sans lui, le plan normal est déployé, et les
-  commandes globales peuvent mettre jusqu'à une heure à s'afficher.
+  changements apparaissent aussitôt. Sans lui, le plan normal est déployé, et un
+  changement de commande globale s'affiche une fois que chaque client Discord a
+  rafraîchi sa copie.
 - Les journaux sont lisibles par un humain et colorés.
 
 Définissez le serveur de développement une fois pour toutes, dans `.env` :
@@ -288,7 +292,7 @@ Vérifie tout ce qui tourne couramment mal, avant que vous ne lanciez ou ne livr
 | Vérification | Résultat |
 | --- | --- |
 | Version de Node | Échoue, en donnant la raison, sur une version où djs-bot ne tourne pas : en dessous de 22.23.4 sur Node 22, de 24.22.1 sur Node 24, de 26.12.1 sur Node 26, sur Node 23 et 25, et avant 22. Ces versions ont une faille dans leur `fetch()` intégré (GHSA-xjj6-f33q-929c : une seule réponse HTTP malveillante arrête le processus). |
-| Version de discord.js | Échoue en dessous de 14.27. |
+| Version de discord.js | Échoue en dessous de 14.29. |
 | `DISCORD_TOKEN` | Échoue s'il manque, ou s'il n'a pas les trois parties séparées par des points d'un token de bot (le client secret collé par erreur). La valeur n'est jamais affichée. |
 | `DISCORD_CLIENT_ID` | Avertit s'il manque (il n'est nécessaire que pour déployer). Échoue si ce n'est pas un identifiant de 17 à 20 chiffres. |
 | `DISCORD_DEV_GUILD` | Avertit s'il manque. Échoue si ce n'est pas un identifiant de 17 à 20 chiffres. |
@@ -301,10 +305,10 @@ Vérifie tout ce qui tourne couramment mal, avant que vous ne lanciez ou ne livr
 djs-bot doctor v1.1.0
 
 ✓ Node 24.22.1
-✓ discord.js 14.27.0
+✓ discord.js 14.29.0
 ✓ DISCORD_TOKEN is set
 ✓ DISCORD_CLIENT_ID is set
-! DISCORD_DEV_GUILD is not set - commands will take up to an hour to appear while you develop
+! DISCORD_DEV_GUILD is not set - commands are deployed globally, and Discord clients can take a while to show the changes
 ✓ .env is git-ignored
 ✓ Loaded 12 command(s), 7 component(s), 3 event(s), 2 job(s), 4 service(s)
 ! Enable these privileged intents in the Developer Portal: GuildMembers
@@ -328,7 +332,7 @@ npx djs-bot explain --json
 
 Affiche ce que le bot a chargé, une liste titrée par type avec son nombre :
 intents (avec un avertissement quand certains sont privilégiés), partials,
-commandes, commandes utilisateur, commandes de message, boutons, menus de
+commandes, commandes utilisateur, commandes de message, boutons, actions de menu, menus de
 sélection, modales, événements, déclencheurs, tâches planifiées avec leur
 planification, services, plugins avec leur version, et features. Elle se termine
 par le plan de déploiement : quelles commandes vont en global, et lesquelles vont
@@ -350,7 +354,7 @@ npx djs-bot explain --json | jq '.commands | length'
 | `intents`, `partials` | Les noms des intents de la passerelle et des partials que le client utilisera. |
 | `privilegedIntents` | Parmi eux, les intents à activer dans le Developer Portal. |
 | `commands`, `userCommands`, `messageCommands` | Les noms des commandes. |
-| `buttons`, `selectMenus`, `modals` | Les identifiants des composants. |
+| `buttons`, `menuItems`, `selectMenus`, `modals` | Les identifiants des composants. |
 | `events` | L'événement de chaque écouteur. |
 | `triggers` | Les noms des déclencheurs. |
 | `jobs` | Les tâches planifiées, sous la forme `name (schedule)`. |

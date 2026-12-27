@@ -201,7 +201,7 @@ Every event the autopilot knows, grouped by the intent it requests.
 
 | Intent | Events |
 | --- | --- |
-| `Guilds` | `guildCreate`, `guildDelete`, `guildUpdate`, `guildAvailable`, `guildUnavailable`, `channelCreate`, `channelDelete`, `channelUpdate`, `channelPinsUpdate`, `roleCreate`, `roleDelete`, `roleUpdate`, `threadCreate`, `threadDelete`, `threadUpdate`, `threadListSync`, `threadMemberUpdate`, `threadMembersUpdate`, `stageInstanceCreate`, `stageInstanceDelete`, `stageInstanceUpdate` |
+| `Guilds` | `guildCreate`, `guildDelete`, `guildUpdate`, `guildAvailable`, `guildUnavailable`, `channelCreate`, `channelDelete`, `channelUpdate`, `channelPinsUpdate`, `roleCreate`, `roleDelete`, `roleUpdate`, `threadCreate`, `threadDelete`, `threadUpdate`, `threadListSync`, `threadMemberUpdate`, `threadMembersUpdate`, `stageInstanceCreate`, `stageInstanceDelete`, `stageInstanceUpdate`, `voiceChannelStatusUpdate`, `voiceChannelStartTimeUpdate` |
 | `GuildMembers` (privileged) | `guildMemberAdd`, `guildMemberRemove`, `guildMemberUpdate`, `guildMemberAvailable`, `guildMembersChunk`, `userUpdate` |
 | `GuildModeration` | `guildBanAdd`, `guildBanRemove`, `guildAuditLogEntryCreate` |
 | `GuildExpressions` | `emojiCreate`, `emojiDelete`, `emojiUpdate`, `stickerCreate`, `stickerDelete`, `stickerUpdate`, `guildSoundboardSoundCreate`, `guildSoundboardSoundDelete`, `guildSoundboardSoundUpdate`, `guildSoundboardSoundsUpdate` |
@@ -227,9 +227,10 @@ Registering at least one [trigger](/events/triggers/) adds `GuildMessages`,
 | Events | Partials enabled |
 | --- | --- |
 | `messageReactionAdd`, `messageReactionRemove`, `messageReactionRemoveEmoji` | `Message`, `Channel`, `Reaction` |
-| `messageReactionRemoveAll`, `messagePollVoteAdd`, `messagePollVoteRemove` | `Message`, `Channel` |
-| `messageDelete`, `messageUpdate` | `Message` |
-| `guildMemberRemove` | `GuildMember` |
+| `messageReactionRemoveAll` | `Message`, `Channel` |
+| `messagePollVoteAdd`, `messagePollVoteRemove` | `Message`, `Channel`, `Poll`, `PollAnswer` |
+| `messageDelete`, `messageDeleteBulk`, `messageUpdate` | `Message` |
+| `guildMemberRemove`, `guildMemberUpdate` | `GuildMember` |
 | `guildScheduledEventUserAdd`, `guildScheduledEventUserRemove` | `GuildScheduledEvent` |
 | `typingStart` | `Channel` |
 

@@ -352,12 +352,12 @@
   "fr": "Met à jour la présence du bot sur la passerelle pendant l'exécution."
  },
  "Bot.shutdown": {
-  "en": "Gracefully stops everything: waits for running jobs, runs the shutdown\nhooks, tears down plugins, disposes services, closes the store and\ndisconnects. Safe to call more than once.",
-  "fr": "Arrête tout proprement : attend les tâches planifiées en cours, exécute les hooks d'arrêt,\ndémonte les plugins, libère les services, ferme le store et se déconnecte. Peut être\nappelé plusieurs fois sans risque."
+  "en": "Gracefully stops everything: takes no new interaction, waits for the\nrunning handlers and jobs (10 seconds at most), runs the shutdown hooks,\ntears down plugins, disposes services, closes the store and disconnects.\nSafe to call more than once: it only happens once.",
+  "fr": "Arrête tout proprement : n'accepte plus d'interaction, attend les gestionnaires et les tâches en cours\n(10 secondes au maximum), exécute les hooks d'arrêt, démonte les plugins, libère les services, ferme\nle store et se déconnecte. Peut être appelé plusieurs fois sans risque : l'arrêt n'a lieu qu'une fois."
  },
  "Bot.start": {
-  "en": "Loads (if needed), connects to Discord, wires the router, starts jobs and\ninstalls graceful shutdown. Safe to call once; further calls are no-ops.\n\nWhen run under the CLI in introspection mode (`DJSBOT_CLI=introspect`) it\nonly loads and returns without connecting.",
-  "fr": "Charge (si besoin), se connecte à Discord, branche le routeur, démarre les tâches planifiées et\ninstalle l'arrêt propre. Peut être appelé une fois sans risque ; les appels suivants ne font rien.\n\nLorsqu'il est lancé par la CLI en mode introspection (`DJSBOT_CLI=introspect`), il\nse contente de charger et rend la main sans se connecter."
+  "en": "Loads (if needed), connects to Discord, wires the router, starts jobs and\ninstalls graceful shutdown. Further calls are no-ops while the bot runs.\n\nWhen the connection is refused (a wrong token, an intent that is not\nenabled), it rejects and leaves nothing behind, so it can be called again.\n\nWhen run under the CLI in introspection mode (`DJSBOT_CLI=introspect`) it\nonly loads and returns without connecting.",
+  "fr": "Charge (si besoin), se connecte à Discord, branche le routeur, démarre les tâches planifiées et\ninstalle l'arrêt propre. Les appels suivants ne font rien tant que le bot tourne.\n\nQuand la connexion est refusée (un mauvais token, un intent qui n'est pas activé), la promesse\nest rejetée et rien ne reste derrière : la méthode peut être appelée à nouveau.\n\nLorsqu'il est lancé par la CLI en mode introspection (`DJSBOT_CLI=introspect`), il\nse contente de charger et rend la main sans se connecter."
  },
  "Bot.stats": {
   "en": "A snapshot of the runtime counters (the numbers behind `/metrics`).",
@@ -491,6 +491,10 @@
   "en": "Scheduled jobs, as `name (schedule)`.",
   "fr": "Tâches planifiées, sous la forme `name (schedule)`."
  },
+ "BotDescription.menuItems": {
+  "en": "Overflow menu item routing ids.",
+  "fr": "Identifiants de routage des actions de menu."
+ },
  "BotDescription.messageCommands": {
   "en": "Message context-menu command names.",
   "fr": "Noms des commandes de menu contextuel de message."
@@ -588,8 +592,8 @@
   "fr": "Commandes slash et de menu contextuel transmises à un gestionnaire."
  },
  "BotStats.components": {
-  "en": "Button and select-menu interactions routed to a handler.",
-  "fr": "Interactions de boutons et de menus de sélection transmises à un gestionnaire."
+  "en": "Button, menu item and select-menu interactions routed to a handler.",
+  "fr": "Interactions de boutons, d'actions de menu et de menus de sélection routées vers un gestionnaire."
  },
  "BotStats.errors": {
   "en": "Handlers, events, triggers and jobs that threw.",
@@ -826,6 +830,30 @@
  "ClearOptions.token": {
   "en": "The bot token.",
   "fr": "Le token du bot."
+ },
+ "CollapsibleChild": {
+  "en": "What can be shown inside an item of a [`ui.collapsible`](ref:ui): a text block,\nseparator, section, media gallery, file, or an action row.",
+  "fr": "Ce qui peut s'afficher dans un élément d'un [`ui.collapsible`](ref:ui) : un bloc de texte,\nun séparateur, une section, une galerie de médias, un fichier ou une rangée d'actions."
+ },
+ "CollapsibleItemOptions": {
+  "en": "One item of a [`ui.collapsible`](ref:ui): a header that opens and closes its content.",
+  "fr": "Un élément d'un [`ui.collapsible`](ref:ui) : un en-tête qui ouvre et ferme son contenu."
+ },
+ "CollapsibleItemOptions.content": {
+  "en": "What the item reveals. A string is a block of markdown, as in [`ui.text`](ref:ui).",
+  "fr": "Ce que l'élément révèle. Une chaîne est un bloc de markdown, comme dans [`ui.text`](ref:ui)."
+ },
+ "CollapsibleItemOptions.description": {
+  "en": "A second line under the header (up to 100 characters).",
+  "fr": "Une seconde ligne sous l'en-tête (100 caractères au plus)."
+ },
+ "CollapsibleItemOptions.expanded": {
+  "en": "Whether the item is open when the message is shown. Default `false`.",
+  "fr": "Indique si l'élément est ouvert quand le message s'affiche. Par défaut `false`."
+ },
+ "CollapsibleItemOptions.label": {
+  "en": "The header, always visible (up to 100 characters).",
+  "fr": "L'en-tête, toujours visible (100 caractères au plus)."
  },
  "CommandContext": {
   "en": "Context passed to slash-command handlers. `options` is typed from the command.",
@@ -1068,8 +1096,8 @@
   "fr": "Une vue en direct et en lecture seule des services résolus, que l'on peut exposer sans risque comme `ctx.services`. Accéder à un token manquant lève une erreur explicite."
  },
  "ContainerChild": {
-  "en": "A display component that can live inside a [`ui.container`](ref:ui): a text block,\nseparator, section, media gallery, file, or an action row of buttons/selects.",
-  "fr": "Un composant d'affichage pouvant se placer dans un [`ui.container`](ref:ui) : un bloc de texte, un séparateur, une section, une galerie de médias, un fichier, ou une rangée d'actions de boutons/menus de sélection."
+  "en": "What can live inside a [`ui.container`](ref:ui): the same components, and collapsibles.",
+  "fr": "Ce qui peut se placer dans un [`ui.container`](ref:ui) : les mêmes composants, et les blocs repliables."
  },
  "ContainerOptions": {
   "en": "Appearance options for a [`ui.container`](ref:ui).",
@@ -1375,6 +1403,10 @@
   "en": "Marks the object as a feature for the loader.",
   "fr": "Marque l'objet comme une feature pour le chargeur."
  },
+ "FeatureDefinition.menuItems": {
+  "en": "Overflow menu items of the feature.",
+  "fr": "Actions de menu de la feature."
+ },
  "FeatureDefinition.messageCommands": {
   "en": "Message context-menu commands of the feature.",
   "fr": "Commandes de menu contextuel de message de la feature."
@@ -1478,6 +1510,10 @@
  "FeatureInput.jobs": {
   "en": "Scheduled jobs to register.",
   "fr": "Tâches planifiées à enregistrer."
+ },
+ "FeatureInput.menuItems": {
+  "en": "Overflow menu items to register.",
+  "fr": "Actions de menu à enregistrer."
  },
  "FeatureInput.messageCommands": {
   "en": "Message context-menu commands to register.",
@@ -1594,6 +1630,10 @@
  "FieldOutput.checkboxes": {
   "en": "The ticked values of a checkbox group.",
   "fr": "Les valeurs cochées d'un groupe de cases à cocher."
+ },
+ "FieldOutput.color": {
+  "en": "The chosen color, as a number (`0x5865f2`); `undefined` only when the field is optional and left empty.",
+  "fr": "La couleur choisie, sous forme de nombre (`0x5865f2`) ; `undefined` seulement quand le champ est facultatif et laissé vide."
  },
  "FieldOutput.files": {
   "en": "The uploaded files.",
@@ -1826,6 +1866,62 @@
  "Harness.job": {
   "en": "Runs a job once, with the bot's services (or the ones you pass).",
   "fr": "Exécute une tâche planifiée une fois, avec les services du bot (ou ceux que vous passez)."
+ },
+ "Harness.menuItem": {
+  "en": "Invokes the handler of an overflow menu item with typed params.",
+  "fr": "Invoque le gestionnaire d'une action de menu avec des paramètres typés."
+ },
+ "Harness.menuItem(input).botPermissions": {
+  "en": "The permissions the bot holds, to exercise `botHasPermission()`.\nDefault: every permission.",
+  "fr": "Les permissions que possède le bot, pour tester `botHasPermission()`.\nPar défaut : toutes les permissions."
+ },
+ "Harness.menuItem(input).channelId": {
+  "en": "Provide a fake channel id (default none).",
+  "fr": "Fournit un faux identifiant de salon (par défaut aucun)."
+ },
+ "Harness.menuItem(input).guildId": {
+  "en": "Provide a fake guild id (default none - DM context).",
+  "fr": "Fournit un faux identifiant de serveur (par défaut aucun : contexte de messages privés)."
+ },
+ "Harness.menuItem(input).interaction": {
+  "en": "Extra fields merged into the fake `ctx.interaction`.",
+  "fr": "Champs supplémentaires fusionnés dans le faux `ctx.interaction`."
+ },
+ "Harness.menuItem(input).locale": {
+  "en": "The user's locale for `ctx.locale` (default `\"en\"`).",
+  "fr": "La langue de l'utilisateur pour `ctx.locale` (par défaut `\"en\"`)."
+ },
+ "Harness.menuItem(input).messages": {
+  "en": "Framework message overrides, as in `defineBot({ messages })`.",
+  "fr": "Remplacements des messages du framework, comme dans `defineBot({ messages })`."
+ },
+ "Harness.menuItem(input).owners": {
+  "en": "Bot owner ids for `ctx.owners` (so `ownerOnly()` can be tested).",
+  "fr": "Identifiants des propriétaires du bot pour `ctx.owners` (pour pouvoir tester `ownerOnly()`)."
+ },
+ "Harness.menuItem(input).params": {
+  "en": "The params decoded from the customId: what `ctx.params` holds.",
+  "fr": "Les paramètres décodés depuis le customId : ce que contient `ctx.params`."
+ },
+ "Harness.menuItem(input).permissions": {
+  "en": "The permissions the invoking member holds, to exercise `hasPermission()`.\nDefault: every permission.",
+  "fr": "Les permissions que possède le membre qui invoque, pour tester `hasPermission()`.\nPar défaut : toutes les permissions."
+ },
+ "Harness.menuItem(input).roles": {
+  "en": "Role ids the invoking member holds, to exercise `hasRole()`.",
+  "fr": "Identifiants des rôles que possède le membre qui invoque, pour tester `hasRole()`."
+ },
+ "Harness.menuItem(input).runGuards": {
+  "en": "Run the definition's guards before the handler (default `true`).",
+  "fr": "Exécute les gardes de la définition avant le gestionnaire (par défaut `true`)."
+ },
+ "Harness.menuItem(input).services": {
+  "en": "Services available as `ctx.services` (overrides the bot's, if any).",
+  "fr": "Services disponibles sous `ctx.services` (remplacent ceux du bot, s'il y en a)."
+ },
+ "Harness.menuItem(input).userId": {
+  "en": "Override the invoking user id (default `\"test-user\"`).",
+  "fr": "Remplace l'identifiant de l'utilisateur qui invoque (par défaut `\"test-user\"`)."
  },
  "Harness.messageCommand": {
   "en": "Invokes a message context-menu command on a target message.",
@@ -2495,6 +2591,130 @@
   "en": "Builds the discord.js mentionable menu. The customId encodes `params`.",
   "fr": "Construit le menu discord.js d'éléments mentionnables. Le customId encode `params`."
  },
+ "MenuGroupOptions": {
+  "en": "A labelled group of items in a [`ui.menu`](ref:ui).",
+  "fr": "Un groupe d'actions avec un titre, dans un [`ui.menu`](ref:ui)."
+ },
+ "MenuGroupOptions.items": {
+  "en": "The items: `Item.build(...)` of a `defineMenuItem`, or `ui.linkItem(...)`.",
+  "fr": "Les actions : `Item.build(...)` d'un `defineMenuItem`, ou `ui.linkItem(...)`."
+ },
+ "MenuGroupOptions.label": {
+  "en": "The title above the items (up to 80 characters).",
+  "fr": "Le titre au-dessus des actions (80 caractères au plus)."
+ },
+ "MenuItemContext": {
+  "en": "Context passed to the handler of an overflow menu item. `params` is decoded from the customId.",
+  "fr": "Contexte transmis au gestionnaire d'une action de menu. `params` est décodé depuis le customId."
+ },
+ "MenuItemContext.params": {
+  "en": "Typed parameters decoded from the customId.",
+  "fr": "Paramètres typés décodés depuis le customId."
+ },
+ "MenuItemContext.showModal": {
+  "en": "Opens a modal as the response.",
+  "fr": "Ouvre une modale comme réponse."
+ },
+ "MenuItemContext.update": {
+  "en": "Edit-the-source-message helper.",
+  "fr": "Aide pour modifier le message d'origine."
+ },
+ "MenuItemDefinition": {
+  "en": "A defined overflow menu item.",
+  "fr": "Une action de menu définie."
+ },
+ "MenuItemDefinition.build": {
+  "en": "Builds a discord.js menu item whose customId encodes the given params, to pass to `ui.menu()`.",
+  "fr": "Construit une action de menu discord.js dont le customId encode les paramètres donnés, à passer à `ui.menu()`."
+ },
+ "MenuItemDefinition.defer": {
+  "en": "Automatic deferral for this item.",
+  "fr": "Différé automatique de cette action."
+ },
+ "MenuItemDefinition.guards": {
+  "en": "Preconditions checked before the handler.",
+  "fr": "Préconditions vérifiées avant le gestionnaire."
+ },
+ "MenuItemDefinition.id": {
+  "en": "The routing key, the first part of the customId.",
+  "fr": "La clé de routage, première partie du customId."
+ },
+ "MenuItemDefinition.kind": {
+  "en": "Marks the object as a menu item for the loader.",
+  "fr": "Marque l'objet comme une action de menu pour le chargeur."
+ },
+ "MenuItemDefinition.params": {
+  "en": "The schema of the params encoded in the customId.",
+  "fr": "Le schéma des paramètres encodés dans le customId."
+ },
+ "MenuItemDefinition.run": {
+  "en": "The handler. `ctx.params` is decoded and typed.",
+  "fr": "Le gestionnaire. `ctx.params` est décodé et typé."
+ },
+ "MenuItemInput": {
+  "en": "Input accepted by [`defineMenuItem`](ref:defineMenuItem).",
+  "fr": "Entrée acceptée par [`defineMenuItem`](ref:defineMenuItem)."
+ },
+ "MenuItemInput.danger": {
+  "en": "Show the item in red, for an action that destroys something. Default `false`.",
+  "fr": "Affiche l'action en rouge, pour ce qui détruit quelque chose. Par défaut `false`."
+ },
+ "MenuItemInput.defer": {
+  "en": "Acknowledge the click for you. With `\"update\"` there is no loading message,\nand the handler then edits the message with `ctx.update`.",
+  "fr": "Acquitte le clic à votre place. Avec `\"update\"`, il n'y a aucun message de chargement,\net le gestionnaire modifie ensuite le message avec `ctx.update`."
+ },
+ "MenuItemInput.description": {
+  "en": "Default second line used by `build()` when not overridden.",
+  "fr": "Seconde ligne utilisée par `build()` par défaut, si elle n'est pas remplacée."
+ },
+ "MenuItemInput.emoji": {
+  "en": "Default emoji used by `build()` when not overridden.",
+  "fr": "Emoji utilisé par `build()` par défaut, s'il n'est pas remplacé."
+ },
+ "MenuItemInput.guards": {
+  "en": "Preconditions before `run`.",
+  "fr": "Préconditions avant `run`."
+ },
+ "MenuItemInput.id": {
+  "en": "Stable routing key, e.g. `\"ticket:archive\"`.",
+  "fr": "Clé de routage stable, par exemple `\"ticket:archive\"`."
+ },
+ "MenuItemInput.label": {
+  "en": "Default text used by `build()` when not overridden. Discord requires one.",
+  "fr": "Texte utilisé par `build()` par défaut, s'il n'est pas remplacé. Discord en exige un."
+ },
+ "MenuItemInput.params": {
+  "en": "Typed params encoded into the customId.",
+  "fr": "Paramètres typés encodés dans le customId."
+ },
+ "MenuItemInput.run": {
+  "en": "The handler. `ctx.params` is decoded and typed.",
+  "fr": "Le gestionnaire. `ctx.params` est décodé et typé."
+ },
+ "MenuItemVisualOptions": {
+  "en": "Visual configuration for a built menu item.",
+  "fr": "Configuration visuelle d'une action de menu construite."
+ },
+ "MenuItemVisualOptions.danger": {
+  "en": "Whether the item is shown in red.",
+  "fr": "Indique si l'action s'affiche en rouge."
+ },
+ "MenuItemVisualOptions.description": {
+  "en": "The line under the label (up to 100 characters).",
+  "fr": "La ligne sous le libellé (100 caractères au plus)."
+ },
+ "MenuItemVisualOptions.disabled": {
+  "en": "Whether the item is greyed out and cannot be clicked.",
+  "fr": "Indique si l'action est grisée et ne peut pas être cliquée."
+ },
+ "MenuItemVisualOptions.emoji": {
+  "en": "An emoji shown before the label: a unicode emoji or `<:name:id>`.",
+  "fr": "Un emoji affiché avant le libellé : un emoji unicode ou `<:name:id>`."
+ },
+ "MenuItemVisualOptions.label": {
+  "en": "The text of the item (up to 80 characters).",
+  "fr": "Le texte de l'action (80 caractères au plus)."
+ },
  "MessageCommandContext": {
   "en": "Context passed to message context-menu command handlers.",
   "fr": "Contexte passé aux gestionnaires de commandes de menu contextuel de message."
@@ -3011,6 +3231,34 @@
   "en": "The plugin's own version, shown by `djs-bot explain`.",
   "fr": "La version propre du plugin, affichée par `djs-bot explain`."
  },
+ "PluralForms": {
+  "en": "The forms of a message that depends on `count`, named as in `Intl.PluralRules`.\n`other` is the fallback. A language uses the forms it needs: `one` and `other`\nin English or French, `few` and `many` as well in Polish or Russian.",
+  "fr": "Les formes d'un message qui dépend de `count`, nommées comme dans `Intl.PluralRules`.\n`other` est la forme de repli. Une langue utilise les formes dont elle a besoin : `one` et `other`\nen anglais ou en français, `few` et `many` en plus en polonais ou en russe."
+ },
+ "PluralForms.few": {
+  "en": "The form of small numbers in Slavic languages, such as `2` to `4`.",
+  "fr": "La forme des petits nombres dans les langues slaves, comme `2` à `4`."
+ },
+ "PluralForms.many": {
+  "en": "The form of larger numbers in Slavic languages, such as `5` and more.",
+  "fr": "La forme des nombres plus grands dans les langues slaves, comme `5` et plus."
+ },
+ "PluralForms.one": {
+  "en": "The singular: `1` in English, `0` and `1` in French.",
+  "fr": "Le singulier : `1` en anglais, `0` et `1` en français."
+ },
+ "PluralForms.other": {
+  "en": "Every other number.",
+  "fr": "Tous les autres nombres."
+ },
+ "PluralForms.two": {
+  "en": "The dual, in Arabic for example.",
+  "fr": "Le duel, en arabe par exemple."
+ },
+ "PluralForms.zero": {
+  "en": "The form of `0` in the languages that have one, such as Arabic.",
+  "fr": "La forme de `0` dans les langues qui en ont une, comme l'arabe."
+ },
  "PollOptions": {
   "en": "Options for [`ui.poll`](ref:ui).",
   "fr": "Options de [`ui.poll`](ref:ui)."
@@ -3102,6 +3350,10 @@
  "Registry.jobs": {
   "en": "Scheduled jobs.",
   "fr": "Tâches planifiées."
+ },
+ "Registry.menuItems": {
+  "en": "Overflow menu items by routing key.",
+  "fr": "Actions de menu, par clé de routage."
  },
  "Registry.messageCommands": {
   "en": "Message context-menu commands by name.",
@@ -3595,6 +3847,22 @@
   "en": "`ctx.reply.warn`. Default `0xf59e0b`.",
   "fr": "`ctx.reply.warn`. `0xf59e0b` par défaut."
  },
+ "ThumbnailOptions": {
+  "en": "Options for [`ui.thumbnail`](ref:ui).",
+  "fr": "Options de [`ui.thumbnail`](ref:ui)."
+ },
+ "ThumbnailOptions.description": {
+  "en": "The alt text (up to 1024 characters).",
+  "fr": "Le texte alternatif (1024 caractères au plus)."
+ },
+ "ThumbnailOptions.size": {
+  "en": "How big the image is. The `Responsive` sizes shrink with the width of the\nmessage. Default `\"largeResponsive\"`.",
+  "fr": "La taille de l'image. Les tailles `Responsive` rétrécissent avec la largeur du\nmessage. Par défaut `\"largeResponsive\"`."
+ },
+ "ThumbnailOptions.spoiler": {
+  "en": "Hide the image behind a spoiler.",
+  "fr": "Cache l'image derrière un spoiler."
+ },
  "TriggerContext": {
   "en": "Context passed to a message trigger handler.",
   "fr": "Contexte transmis à un gestionnaire de déclencheur de message."
@@ -4071,6 +4339,10 @@
   "en": "Defines a native mentionable (users + roles) select menu.",
   "fr": "Définit un menu de sélection d'éléments mentionnables (utilisateurs + rôles) natif."
  },
+ "defineMenuItem": {
+  "en": "Defines an action of an overflow menu (the \"...\" button). It works like a\nbutton: `Item.build(params)` encodes the params, `ctx.params` decodes them.\n`ui.menu()` groups the items. The message needs the `IsComponentsV2` flag.",
+  "fr": "Définit une action d'un menu d'actions (le bouton « ... »). Elle fonctionne comme un\nbouton : `Item.build(params)` encode les paramètres, `ctx.params` les décode.\n`ui.menu()` regroupe les actions. Le message a besoin du drapeau `IsComponentsV2`."
+ },
  "defineMessageCommand": {
   "en": "Defines a message context-menu command.",
   "fr": "Définit une commande de menu contextuel de message."
@@ -4288,6 +4560,26 @@
   "fr": "Les choix proposés. Au moins un."
  },
  "field.checkboxes(config).required": {
+  "en": "Whether the field must be filled.",
+  "fr": "Indique si le champ doit être rempli."
+ },
+ "field.color": {
+  "en": "A color picker. `ctx.fields.x` is a number, which `setColor()` and `ui.container({ accent })` take as is.",
+  "fr": "Un sélecteur de couleur. `ctx.fields.x` est un nombre, que `setColor()` et `ui.container({ accent })` acceptent tel quel."
+ },
+ "field.color(config).default": {
+  "en": "The color selected when the modal opens, from `0` to `0xffffff`.",
+  "fr": "La couleur sélectionnée à l'ouverture de la modale, de `0` à `0xffffff`."
+ },
+ "field.color(config).description": {
+  "en": "Smaller help text shown under the label.",
+  "fr": "Texte d'aide plus petit, affiché sous le libellé."
+ },
+ "field.color(config).label": {
+  "en": "The label shown above the component.",
+  "fr": "Le libellé affiché au-dessus du composant."
+ },
+ "field.color(config).required": {
   "en": "Whether the field must be filled.",
   "fr": "Indique si le champ doit être rempli."
  },
@@ -4524,8 +4816,8 @@
   "fr": "Garde de type pour [`BotError`](ref:BotError)."
  },
  "isHiddenChannel": {
-  "en": "Whether a channel is one the bot cannot view, sent by Discord with its name\nand details withheld (\"obfuscated\").\n\nFrom November 16, 2026, Discord no longer sends bots the real data of\nchannels they lack `VIEW_CHANNEL` on: the Gateway delivers them with the name\n`\"___hidden___\"` and this flag, and the REST channel list omits them. Use\nthis before showing a channel's name or counting channels.",
-  "fr": "Indique si un salon est un salon que le bot ne peut pas voir, envoyé par Discord sans son nom ni ses détails (« masqué »).\n\nÀ partir du 16 novembre 2026, Discord n'envoie plus aux bots les vraies données des salons sur lesquels ils n'ont pas `VIEW_CHANNEL` : la passerelle les transmet avec le nom `\"___hidden___\"` et cet indicateur, et la liste des salons de l'API REST les omet. Utilisez cette fonction avant d'afficher le nom d'un salon ou de compter des salons."
+  "en": "Whether a channel is one the bot cannot view, sent by Discord with its name\nand details withheld (\"obfuscated\").\n\nSince November 16, 2026, Discord no longer sends bots the real data of\nchannels they lack `VIEW_CHANNEL` on: the Gateway delivers them with a flag\nand the name `\"___hidden___\"`, and the REST channel list omits them. Use this\nbefore showing a channel's name or counting channels. Only the flag counts:\nanyone may give that name to a channel.",
+  "fr": "Indique si un salon est un salon que le bot ne peut pas voir, envoyé par Discord sans son nom ni ses détails (« masqué »).\n\nDepuis le 16 novembre 2026, Discord n'envoie plus aux bots les vraies données des salons sur lesquels ils n'ont pas `VIEW_CHANNEL` : la passerelle les transmet avec un indicateur et le nom `\"___hidden___\"`, et la liste des salons de l'API REST les omet. Utilisez cette fonction avant d'afficher le nom d'un salon ou de compter des salons. Seul l'indicateur compte : n'importe qui peut donner ce nom à un salon."
  },
  "isShardChild": {
   "en": "True when the current process is a shard child spawned by a manager (so it\nshould run the bot), rather than the manager itself.",
@@ -4548,8 +4840,8 @@
   "fr": "Utilisez `nc.env.load(path)`, que celle-ci appelle. Sera supprimé en 2.0."
  },
  "loggerAuditSink": {
-  "en": "A sink that writes each entry to the structured logger. Pass your own logger,\nor omit it to use a default one - so `loggerAuditSink()` just works in config.",
-  "fr": "Un sink qui écrit chaque entrée dans le logger structuré. Passez votre propre logger, ou omettez-le pour utiliser un logger par défaut : ainsi, `loggerAuditSink()` fonctionne tel quel dans la configuration."
+  "en": "A sink that writes each entry to the structured logger: the one you pass, or\nthe logger of the bot when the sink is in `defineBot({ audit })`, with its\nlevel and its format. Outside a bot, it falls back to a default logger.",
+  "fr": "Un sink qui écrit chaque entrée dans le logger structuré : celui que vous passez, ou\nle logger du bot quand le sink est dans `defineBot({ audit })`, avec son niveau et son format.\nHors d'un bot, il utilise un logger par défaut."
  },
  "maintenance": {
   "en": "Blocks all interactions with a maintenance notice, except for allow-listed\nusers. Toggle it live by passing a function for `enabled`. Autocomplete\nrequests still get their suggestions: they cannot be refused with a message.",
@@ -5019,6 +5311,10 @@
   "en": "Terse component factories. All return real discord.js builders.",
   "fr": "Fabriques de composants concises. Toutes renvoient de vrais constructeurs discord.js."
  },
+ "ui.collapsible": {
+  "en": "One to ten items the user opens and closes on their side: no interaction\nreaches the bot. It goes at the top level of the message or in a\n[`ui.container`](ref:ui), not in another collapsible.",
+  "fr": "Un à dix éléments que l'utilisateur ouvre et ferme de son côté : aucune interaction\nn'arrive au bot. Il se place au premier niveau du message ou dans un\n[`ui.container`](ref:ui), pas dans un autre bloc repliable."
+ },
  "ui.container": {
   "en": "A V2 container that groups display components. Pass an options object first\nto give it an accent colour or hide it behind a spoiler.",
   "fr": "Un conteneur V2 qui regroupe des composants d'affichage. Passez d'abord un objet d'options pour lui donner une couleur d'accent ou le cacher derrière un spoiler."
@@ -5035,6 +5331,22 @@
   "en": "A link button (no handler - opens a URL).",
   "fr": "Un bouton de lien (pas de gestionnaire : il ouvre une URL)."
  },
+ "ui.linkItem": {
+  "en": "A menu item that opens a URL (no handler), for [`ui.menu`](ref:ui).",
+  "fr": "Une action de menu qui ouvre une URL (sans gestionnaire), pour [`ui.menu`](ref:ui)."
+ },
+ "ui.linkItem(options).description": {
+  "en": "The line under the label (up to 100 characters).",
+  "fr": "La ligne sous le libellé (100 caractères au plus)."
+ },
+ "ui.linkItem(options).emoji": {
+  "en": "An emoji shown before the label.",
+  "fr": "Un emoji affiché avant le libellé."
+ },
+ "ui.menu": {
+  "en": "An overflow menu: the \"...\" button that opens a list of actions, up to 8\nin total. It goes in a [`ui.row`](ref:ui), next to buttons, or on the right of\na [`ui.section`](ref:ui). Pass the items, or groups of items to put a title\nabove some of them. The message needs the `IsComponentsV2` flag.",
+  "fr": "Un menu d'actions : le bouton « ... » qui ouvre une liste d'actions, 8 au plus\nen tout. Il se place dans un [`ui.row`](ref:ui), à côté de boutons, ou à droite d'une\n[`ui.section`](ref:ui). Passez les actions, ou des groupes d'actions pour donner un titre\nà certaines. Le message a besoin du drapeau `IsComponentsV2`."
+ },
  "ui.poll": {
   "en": "A native poll, to pass as the `poll` of a message.",
   "fr": "Un sondage natif, à passer comme `poll` d'un message."
@@ -5048,12 +5360,12 @@
   "fr": "Une rangée d'actions qui contient des boutons ou un menu de sélection."
  },
  "ui.section": {
-  "en": "A section: text on the left with a thumbnail or a button accessory on the right.",
-  "fr": "Une section : du texte à gauche, avec une miniature ou un bouton en accessoire à droite."
+  "en": "A section: text on the left, and a thumbnail, a button or an overflow menu on the right.",
+  "fr": "Une section : du texte à gauche, et une miniature, un bouton ou un menu d'actions à droite."
  },
  "ui.section(options).accessory": {
-  "en": "What sits on the right: `ui.thumbnail(url)` or a button.",
-  "fr": "Ce qui se trouve à droite : `ui.thumbnail(url)` ou un bouton."
+  "en": "What sits on the right: `ui.thumbnail(url)`, a button or `ui.menu(...)`.",
+  "fr": "Ce qui se place à droite : `ui.thumbnail(url)`, un bouton ou `ui.menu(...)`."
  },
  "ui.section(options).text": {
   "en": "The text on the left: one block of markdown, or up to three.",
@@ -5076,8 +5388,8 @@
   "fr": "Un bloc de texte markdown (Components V2)."
  },
  "ui.thumbnail": {
-  "en": "A thumbnail accessory for a [`ui.section`](ref:ui).",
-  "fr": "Une miniature en accessoire pour une [`ui.section`](ref:ui)."
+  "en": "A thumbnail accessory for a [`ui.section`](ref:ui). The second argument is its\nalt text, or its options.",
+  "fr": "Une miniature, en accessoire d'une [`ui.section`](ref:ui). Le second argument est son\ntexte alternatif, ou ses options."
  },
  "voice": {
   "en": "Voice-state helpers.",

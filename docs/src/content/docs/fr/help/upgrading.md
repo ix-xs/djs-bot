@@ -7,7 +7,7 @@ description: "Ce qui change d'une version mineure à la suivante. Les anciens no
 | --- | --- |
 | Anciens noms | Fonctionnent encore, affichent un `DeprecationWarning` chacun avec son code, supprimés en 2.0 |
 | Node.js | Inchangé depuis la 1.4 : 22.23.4, 24.22.1, 26.12.1 ou plus |
-| discord.js | 14.27 ou plus sur la 14 |
+| discord.js | 14.29 ou plus sur la 14 depuis la 1.8 (14.27 avant) |
 | node-comfort | 3.1 ou plus depuis la 1.7 (3.0 avant), installé avec le paquet |
 
 ```bash
@@ -34,6 +34,26 @@ process.on("warning", (warning) => {
 ```
 
 Un avertissement n'apparaît que pour du code qui s'exécute. Pour trouver chaque utilisation, cherchez dans le code les noms ci-dessous.
+
+## Version 1.8
+
+discord.js 14.29 apporte les menus d'actions, le contenu repliable et le sélecteur de couleur. Aucun nom n'est déprécié.
+
+```bash
+npm install @ix-xs/djs-bot@latest discord.js@latest
+```
+
+| Comportement | 1.7 | 1.8 |
+| --- | --- | --- |
+| `ctx.reply` après `defer: "update"` ou `ctx.update.defer()` | Remplaçait le message d'origine | Envoie un nouveau message. Pour modifier le message d'origine, utilisez `ctx.update` |
+| `ctx.update.disable()` sur un message Components V2 | Pas pris en charge | Désactive tout ce qui est cliquable, à n'importe quelle profondeur |
+| `bot.shutdown()` | Attendait les tâches | Attend aussi les gestionnaires en cours, et n'accepte plus d'interaction |
+| `bot.start()` quand Discord refuse la connexion | Un second appel ne faisait rien | Peut être appelé à nouveau. Un intent privilégié manquant lève `DJSBOT_E070` |
+| Votes de sondage, suppressions groupées et mises à jour de membre sur des objets absents du cache | L'événement n'arrivait jamais | L'événement arrive. L'objet peut être partiel : vérifiez `.partial` |
+| `isHiddenChannel` | Reconnaissait aussi le nom `___hidden___` | Lit seulement l'indicateur |
+| Pluriels dans `i18n` | `one` pour `1` seulement | Les règles de chaque langue : `0` est au singulier en français |
+| `loggerAuditSink()` sans logger | Créait le sien | Écrit dans le logger du bot |
+| `generate command tickets/open` | Créait `tickets-open/tickets-open.command.ts` | Crée `tickets/open.command.ts` |
 
 ## Version 1.7
 

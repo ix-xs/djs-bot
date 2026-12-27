@@ -131,7 +131,9 @@ The file goes to `<features>/<name>/<name>.<suffix>.ts`, where `<features>` is
 `src/features` when that folder exists and `features` otherwise, and `<name>`
 is your name in kebab-case. `generate command warn` creates
 `src/features/warn/warn.command.ts`, and `generate user "User info"` creates
-`src/features/user-info/user-info.user.ts`.
+`src/features/user-info/user-info.user.ts`. A path puts the file in the folder it
+names: `generate command tickets/open` creates
+`src/features/tickets/open.command.ts`.
 
 | Type | File suffix | Creates |
 | --- | --- | --- |
@@ -141,6 +143,7 @@ is your name in kebab-case. `generate command warn` creates
 | `event` | `.event.ts` | A gateway event listener, on `guildMemberAdd` to start from. |
 | `trigger` | `.trigger.ts` | A message auto-responder that matches the name as a keyword. |
 | `button` | `.button.ts` | A routed button with one typed param. |
+| `menuitem` | `.menuitem.ts` | An action of an overflow menu with one typed param. |
 | `select` | `.select.ts` | A select menu. |
 | `modal` | `.modal.ts` | A modal form with one paragraph field. |
 | `service` | `.service.ts` | An injectable service. |
@@ -169,8 +172,8 @@ Runs the bot for development, with `NODE_ENV=development`:
 - The process restarts whenever a file it imported changes (Node's watch mode).
 - Commands are deployed at each start, by default. With a dev guild, **every**
   command is mirrored to that server, where changes appear at once. Without
-  one, the normal plan is deployed, and global commands can take up to an hour
-  to show.
+  one, the normal plan is deployed, and a change to a global command shows once
+  each Discord client has refreshed its copy.
 - Logs are human-readable and coloured.
 
 Set the dev guild once, in `.env`:
@@ -280,7 +283,7 @@ Checks everything that commonly goes wrong, before you run or ship.
 | Check | Result |
 | --- | --- |
 | Node version | Fails, and says why, on a version djs-bot does not run on: below 22.23.4 on Node 22, below 24.22.1 on Node 24, below 26.12.1 on Node 26, on Node 23 and 25, and before 22. Those releases have a flaw in their built-in `fetch()` (GHSA-xjj6-f33q-929c: one malicious HTTP response stops the process). |
-| discord.js version | Fails below 14.27. |
+| discord.js version | Fails below 14.29. |
 | `DISCORD_TOKEN` | Fails when it is missing, or when it does not have the three dot-separated parts of a bot token (the client secret pasted by mistake). The value is never printed. |
 | `DISCORD_CLIENT_ID` | Warns when it is missing (it is only needed to deploy). Fails when it is not a 17-20 digit id. |
 | `DISCORD_DEV_GUILD` | Warns when it is missing. Fails when it is not a 17-20 digit id. |
@@ -293,10 +296,10 @@ Checks everything that commonly goes wrong, before you run or ship.
 djs-bot doctor v1.1.0
 
 ✓ Node 24.22.1
-✓ discord.js 14.27.0
+✓ discord.js 14.29.0
 ✓ DISCORD_TOKEN is set
 ✓ DISCORD_CLIENT_ID is set
-! DISCORD_DEV_GUILD is not set - commands will take up to an hour to appear while you develop
+! DISCORD_DEV_GUILD is not set - commands are deployed globally, and Discord clients can take a while to show the changes
 ✓ .env is git-ignored
 ✓ Loaded 12 command(s), 7 component(s), 3 event(s), 2 job(s), 4 service(s)
 ! Enable these privileged intents in the Developer Portal: GuildMembers
@@ -320,7 +323,7 @@ npx djs-bot explain --json
 
 Prints what the bot loaded, one titled list per kind with its count: intents (with a
 warning when some are privileged), partials, commands, user commands, message
-commands, buttons, select menus, modals, events, triggers, jobs with their
+commands, buttons, menu items, select menus, modals, events, triggers, jobs with their
 schedule, services, plugins with their version, and features. It ends with the
 deployment plan: which commands go global, and which go to which guild.
 
@@ -340,7 +343,7 @@ npx djs-bot explain --json | jq '.commands | length'
 | `intents`, `partials` | Names of the gateway intents and partials the client will use. |
 | `privilegedIntents` | The intents among them to switch on in the Developer Portal. |
 | `commands`, `userCommands`, `messageCommands` | Command names. |
-| `buttons`, `selectMenus`, `modals` | Component ids. |
+| `buttons`, `menuItems`, `selectMenus`, `modals` | Component ids. |
 | `events` | The event of each listener. |
 | `triggers` | Trigger names. |
 | `jobs` | Jobs, as `name (schedule)`. |

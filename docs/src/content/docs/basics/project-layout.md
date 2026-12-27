@@ -70,7 +70,7 @@ Everything `defineBot` accepts is described in
 ## File suffixes
 
 The loader imports a file only when its name, without the extension, ends with
-one of these twelve suffixes:
+one of these thirteen suffixes:
 
 | Suffix | Holds | Defined with | Page |
 | --- | --- | --- | --- |
@@ -80,6 +80,7 @@ one of these twelve suffixes:
 | `.event` | A gateway event listener | `defineEvent` | [Events and intents](/events/events-and-intents/) |
 | `.trigger` | A message auto-responder | `defineTrigger` | [Message triggers](/events/triggers/) |
 | `.button` | A button | `defineButton` | [Buttons](/components/buttons/) |
+| `.menuitem` | An action of an overflow menu | `defineMenuItem` | [Overflow menus](/components/overflow-menus/) |
 | `.select` | A select menu | `defineStringSelect` and the native variants | [Select menus](/components/select-menus/) |
 | `.modal` | A modal (form) | `defineModal` | [Modals](/components/modals/) |
 | `.service` | An injectable service | `defineService` | [Services](/architecture/services/) |

@@ -37,6 +37,7 @@ export const SIDEBAR = [
     ]),
     group("Components", "Composants", [
       "components/buttons",
+      "components/overflow-menus",
       "components/select-menus",
       "components/modals",
       "components/components-v2",

@@ -65,18 +65,16 @@ the id comes from user input.
 
 ## Hidden channels
 
-From November 16, 2026, Discord stops sending bots the real data of channels
+Since November 16, 2026, Discord no longer sends bots the real data of channels
 they lack the `VIEW_CHANNEL` permission on. Over the Gateway such a channel
-still arrives, but with the name `"___hidden___"`, its other details blanked
-and the flag `CHANNEL_OBFUSCATED` (`1 << 17`). The REST channel list,
-`GET /guilds/{guild.id}/channels`, leaves it out entirely: from that date
+still arrives, but with the flag `CHANNEL_OBFUSCATED` (`1 << 17`), the name
+`"___hidden___"` and its other details blanked. The REST channel list,
+`GET /guilds/{guild.id}/channels`, leaves it out entirely:
 `guild.channels.fetch()` returns only the channels the bot can view. When the
 bot gains access, a channel update delivers the full data.
 
-Until then, the temporary **Private Channel Obfuscation** toggle of the
-Developer Portal turns this behaviour on early, for testing.
-
-`isHiddenChannel` tells the two apart, so that a channel list, a counter or an
+`isHiddenChannel` reads the flag, not the name, which anyone may give to a
+channel. It tells the two apart, so that a channel list, a counter or an
 autocomplete never shows a placeholder:
 
 ```ts

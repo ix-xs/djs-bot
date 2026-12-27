@@ -62,6 +62,7 @@ labelled block, so each takes a `label` and an optional `description`.
 | `field.radio(config)` | Radio buttons, pick one of 2-10 | `string`, or `string \| undefined` when optional |
 | `field.checkboxes(config)` | Checkboxes, pick several of 1-10 | `string[]` |
 | `field.checkbox(config)` | A single tick box | `boolean` |
+| `field.color(config)` | A color picker | `number` such as `0x5865f2`, or `number \| undefined` when optional |
 | `field.text(content)` | A block of markdown between fields | absent |
 
 ```ts title="features/report/report.modal.ts"
@@ -149,10 +150,11 @@ export const ApplyModal = defineModal({
 
 - **No `null` to check.** A text input left empty is `""`. Pickers and uploads
   always resolve to a collection, empty when nothing was chosen. `select` and
-  `checkboxes` give an array, possibly empty. Only an optional `radio` can be
-  `undefined`.
-- **`required` drives the type of a radio group.** With `required: true` the
-  value is a `string`, otherwise `string | undefined`.
+  `checkboxes` give an array, possibly empty. Only an optional `radio` or
+  `color` can be `undefined`.
+- **`required` drives the type of a radio group and of a color.** With
+  `required: true` the value is a `string` or a `number`, otherwise it may also
+  be `undefined`. Black is `0`: compare a color with `undefined`.
 - **`field.mentionables` splits its picks**: `{ users, members, roles }`, three
   collections. `members` holds the same users as server members when the modal
   was opened in a server.
@@ -276,6 +278,7 @@ time a user opens it. The message names the modal and the field.
 | Options | 1-25 for `select`, 2-10 for `radio`, 1-10 for `checkboxes` |
 | Option label, value and description | 100 characters each |
 | `minValues`, `maxValues` | 0-25 and 1-25, or 0-10 and 1-10 for `files`, and `minValues` not above `maxValues` |
+| `default` of a `color` | A whole number from `0` to `0xffffff` |
 | `fileTypes` | 10 entries, each `"image"`, `"video"`, `"audio"` or an extension of letters and digits such as `".pdf"` |
 
 The other errors are those of every component: an invalid `id` is
@@ -284,7 +287,7 @@ The other errors are those of every component: an invalid `id` is
 [`DJSBOT_E020`](/api/errors/#djsbot_e020), thrown when the modal is opened.
 
 :::note
-These components need discord.js 14.27 or newer.
+These components need discord.js 14.27 or newer, and `field.color` 14.29.
 :::
 
 ## See also

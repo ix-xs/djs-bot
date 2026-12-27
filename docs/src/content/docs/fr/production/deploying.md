@@ -43,7 +43,7 @@ Une commande vit dans l'une de deux portées, et la portée décide qui la voit 
 
 | Portée | Visible dans | Un changement apparaît |
 | --- | --- | --- |
-| Globale | Tous les serveurs où se trouve le bot (et les messages privés, selon ses contextes) | En une heure environ |
+| Globale | Tous les serveurs où se trouve le bot (et les messages privés, selon ses contextes) | Une fois que chaque client Discord a rafraîchi sa copie |
 | Serveur | Un seul serveur | Aussitôt |
 
 Une commande est globale par défaut. Ajoutez `guilds` pour la déployer
@@ -136,9 +136,10 @@ en décide, et vaut `true` par défaut sauf si `NODE_ENV` vaut `production`.
 | pas `production` | non | Le vrai plan est déployé : commandes globales en global, commandes limitées dans leurs serveurs |
 | `production` | l'un ou l'autre | Rien, sauf avec `autoDeploy: true`, qui déploie le vrai plan |
 
-La première ligne est le miroir de développement. Il existe parce qu'une
-commande globale peut mettre une heure à apparaître, et que personne ne veut
-attendre aussi longtemps pour tester une option renommée. Le miroir passe par la
+La première ligne est le miroir de développement. Il existe parce qu'un
+changement de commande globale n'apparaît qu'une fois que chaque client Discord a
+rafraîchi sa copie, et que personne ne veut attendre pour tester une option
+renommée. Le miroir passe par la
 même comparaison, donc redémarrer sans toucher à une commande n'écrit rien.
 
 Le déploiement automatique est tolérant : un échec est journalisé sous le nom
@@ -257,7 +258,7 @@ moitié.
 | Commandes de menu contextuel utilisateur par portée | 15 |
 | Commandes de menu contextuel message par portée | 15 |
 | Créations de commandes par serveur et par jour | 200 |
-| Propagation d'une commande globale | jusqu'à environ une heure |
+| Propagation d'une commande globale | pas immédiate : chaque client Discord rafraîchit sa copie |
 
 Une portée est la liste globale, ou la liste d'un serveur : un serveur peut
 contenir 100 commandes slash globales plus 100 qui lui sont propres. Quand un

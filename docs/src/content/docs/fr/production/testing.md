@@ -198,6 +198,10 @@ it("reads the picked values", async () => {
 });
 ```
 
+`harness.menuItem` exécute une action d'un
+[menu d'actions](/components/overflow-menus/), avec la même entrée que
+`harness.button`.
+
 Une commande qui ouvre une modale enregistre une entrée `modal`, dont le
 `content` est le `ModalBuilder` construit. Le gestionnaire de la modale se teste
 séparément, avec les valeurs soumises :

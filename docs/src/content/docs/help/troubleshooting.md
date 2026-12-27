@@ -218,7 +218,7 @@ manages), the channel overwrites, and whether the target is the server owner
 
 ### A channel is called `___hidden___`
 
-From November 16, 2026, Discord no longer sends bots the details of channels
+Since November 16, 2026, Discord no longer sends bots the details of channels
 they cannot view: the name is replaced and the channel is flagged. Filter them
 out before listing or counting channels:
 

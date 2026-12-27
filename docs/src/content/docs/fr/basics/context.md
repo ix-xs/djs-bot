@@ -65,7 +65,8 @@ quatre helpers sémantiques regardent l'état et choisissent pour vous :
 | L'interaction est | Ils appellent |
 | --- | --- |
 | pas encore répondue | `interaction.reply()` |
-| différée, pas encore répondue | `interaction.editReply()` |
+| différée avec une réponse de chargement, pas encore répondue | `interaction.editReply()` |
+| différée avec `ctx.update.defer()` | `interaction.followUp()` : le message d'origine reste |
 | déjà répondue | `interaction.followUp()` |
 
 Un second `ctx.reply()` dans le même gestionnaire envoie donc un second message
