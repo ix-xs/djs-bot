@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import { ActionRowBuilder, ButtonBuilder, ButtonStyle, EmbedBuilder, MessageFlags } from "discord.js";
-import { toPayload, type PagePayload } from "../src/pagination.js";
+import { confirm, paginate, toPayload, type PagePayload } from "../src/pagination.js";
+import { createResponder } from "../src/context.js";
+import { fakeInteraction, methods } from "./fakes.js";
 
 const nav = () => new ActionRowBuilder<ButtonBuilder>().addComponents(new ButtonBuilder().setCustomId("n:next").setLabel(">").setStyle(ButtonStyle.Secondary));
 
@@ -42,5 +44,73 @@ describe("paginate payload merging", () => {
     const payload = toPayload(page, nav(), 0);
     expect(payload.content).toBe("hello");
     expect(payload.components).toHaveLength(1);
+  });
+});
+
+describe("toPayload", () => {
+  it("reads flags given by name", () => {
+    const payload = toPayload({ components: [], flags: ["IsComponentsV2"] }, nav(), MessageFlags.Ephemeral);
+    expect(payload.flags).toBe(MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral);
+  });
+});
+
+/** A context whose sent message answers with what the test decides. */
+function interactive(message: Record<string, unknown>) {
+  const i = fakeInteraction({ kind: "button", customId: "x" });
+  const { followUp } = i;
+  i.followUp = async (payload) => ({ ...(await followUp(payload)), ...message });
+  i.fetchReply = (async () => ({ id: "source" })) as never;
+  const logger = { error: vi.fn() };
+  const ctx = { interaction: i, reply: createResponder(i as never).reply, user: { id: "user-1" }, logger };
+  return { i, logger, ctx: ctx as never };
+}
+
+describe("confirm", () => {
+  const clicked = (suffix: string, update: () => Promise<unknown>) => ({
+    awaitMessageComponent: async () => ({ customId: `n:${suffix}`, update }),
+  });
+
+  it("listens on its own message after an update deferral, not on the source message", async () => {
+    const { i, ctx } = interactive(clicked("y", async () => undefined));
+    await i.deferUpdate();
+    expect(await confirm(ctx, { content: "Sure?" })).toBe(true);
+    expect(methods(i)).toEqual(["deferUpdate", "followUp"]);
+  });
+
+  it("keeps the answer when greying the buttons out fails", async () => {
+    const { i, ctx } = interactive(clicked("y", async () => Promise.reject(new Error("Unknown interaction"))));
+    await i.deferUpdate();
+    expect(await confirm(ctx, { content: "Sure?" })).toBe(true);
+  });
+
+  it("is a no when nobody answers", async () => {
+    const { i, ctx } = interactive({ awaitMessageComponent: async () => Promise.reject(new Error("time")) });
+    await i.deferUpdate();
+    expect(await confirm(ctx, { content: "Sure?" })).toBe(false);
+  });
+});
+
+describe("paginate", () => {
+  it("logs a page that cannot be built instead of leaving a rejection unhandled", async () => {
+    const listeners: Record<string, (i: unknown) => Promise<void>> = {};
+    const { i, ctx, logger } = interactive({
+      createMessageComponentCollector: ({ filter }: { filter: unknown }) => ({
+        filter,
+        on: (event: string, listener: (i: unknown) => Promise<void>) => (listeners[event] = listener),
+      }),
+    });
+    await i.deferUpdate();
+    await paginate(ctx, {
+      count: 2,
+      pages: (index) => {
+        if (index === 1) throw new Error("database down");
+        return new EmbedBuilder().setTitle("one");
+      },
+    });
+    const nav = (i.calls[1]!.payload as { components: Array<{ components: Array<{ data: { custom_id: string } }> }> }).components[0]!;
+    const next = nav.components.map((b) => b.data.custom_id).find((id) => id.endsWith(":next"))!;
+    await expect(listeners.collect!({ customId: next, update: vi.fn() })).resolves.toBeUndefined();
+    expect(logger.error).toHaveBeenCalledOnce();
+    await expect(listeners.end!(undefined)).resolves.toBeUndefined();
   });
 });

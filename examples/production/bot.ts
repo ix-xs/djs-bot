@@ -6,16 +6,16 @@
  *   Build & run:  npm run build && node dist/bot.js
  *   Deploy once:  npx djs-bot deploy --global
  */
-import { defineBot, env, sqliteStore, storeAuditSink, loggerAuditSink, createLogger, ActivityType } from "@ix-xs/djs-bot";
+import nc from "@ix-xs/node-comfort";
+import { defineBot, sqliteStore, storeAuditSink, loggerAuditSink, createLogger, ActivityType } from "@ix-xs/djs-bot";
 
 const store = sqliteStore("data/bot.sqlite");
 const logger = createLogger({ level: "info", pretty: process.env.NODE_ENV !== "production" });
 
+// The token and the application id come from DISCORD_TOKEN and DISCORD_CLIENT_ID.
 const bot = defineBot({
-  token: env("DISCORD_TOKEN"),
-  clientId: env.optional("DISCORD_CLIENT_ID"),
   features: `${import.meta.dirname}/features`,
-  owners: env.list("OWNER_IDS"),
+  owners: nc.env.list("OWNER_IDS", { default: [] }),
   intents: "auto",
 
   // Never miss Discord's 3 second window, and never let the bot mass-ping.
@@ -23,7 +23,7 @@ const bot = defineBot({
   client: { allowedMentions: { parse: ["users"], repliedUser: true } },
 
   // Scale out across shards in production.
-  sharding: env.boolean("SHARDING") ? "auto" : undefined,
+  sharding: nc.env.boolean("SHARDING", { default: false }) ? "auto" : undefined,
 
   // Durable persistence, reused by flags + audit.
   store,
@@ -46,7 +46,7 @@ const bot = defineBot({
   },
 
   // Ops: /healthz, /readyz, /metrics (JSON or ?format=prometheus).
-  health: env.number("HEALTH_PORT", 3000),
+  health: nc.env.port("HEALTH_PORT", { default: 3000 }),
   presenceRotation: {
     interval: "1m",
     items: [
@@ -55,7 +55,6 @@ const bot = defineBot({
     ],
   },
 
-  deploy: { devGuildId: env.optional("DISCORD_DEV_GUILD") },
   onError: (err, ctx) => {
     logger.error({ err }, "unhandled interaction error");
     return ctx?.reply.error("Something went wrong - we're on it.");

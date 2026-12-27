@@ -9,7 +9,7 @@ export interface Call {
 }
 
 export interface FakeOptions {
-  kind?: "command" | "button" | "select" | "modal" | "userCommand";
+  kind?: "command" | "button" | "menuItem" | "select" | "modal" | "userCommand";
   commandName?: string;
   customId?: string;
   subcommand?: string | null;
@@ -31,6 +31,7 @@ export function fakeInteraction(options: FakeOptions = {}) {
     calls,
     replied: false,
     deferred: false,
+    ephemeral: null as boolean | null,
     locale: options.locale ?? "en",
     user: { id: options.userId ?? "user-1", tag: "user#0001" },
     guild: null,
@@ -43,7 +44,7 @@ export function fakeInteraction(options: FakeOptions = {}) {
     commandName: options.commandName ?? "ping",
     customId: options.customId ?? "",
     values: [] as string[],
-    message: { components: [] as unknown[] },
+    message: { components: [] as unknown[], flags: { bitfield: 0 } as unknown },
     fields: options.fields ?? {},
     targetUser: { id: "target-1" },
     options: {
@@ -72,7 +73,8 @@ export function fakeInteraction(options: FakeOptions = {}) {
     isChannelSelectMenu: () => false,
     isMentionableSelectMenu: () => false,
     isModalSubmit: () => kind === "modal",
-    isMessageComponent: () => kind === "button" || kind === "select",
+    isMenuActionItem: () => kind === "menuItem",
+    isMessageComponent: () => kind === "button" || kind === "select" || kind === "menuItem",
     inCachedGuild: () => false,
 
     async reply(payload: unknown) {
@@ -83,17 +85,20 @@ export function fakeInteraction(options: FakeOptions = {}) {
     async deferReply(payload: unknown) {
       if (interaction.replied || interaction.deferred) throw acknowledgedTwice();
       interaction.deferred = true;
+      interaction.ephemeral = false; // as discord.js does, and only here
       record("deferReply", payload);
     },
     async editReply(payload: unknown) {
       if (!interaction.replied && !interaction.deferred) throw new Error("InteractionNotReplied");
       interaction.replied = true;
       record("editReply", payload);
+      return { id: "edited" };
     },
     async followUp(payload: unknown) {
       if (!interaction.replied && !interaction.deferred) throw new Error("InteractionNotReplied");
       interaction.replied = true;
       record("followUp", payload);
+      return { id: "follow-up" };
     },
     async update(payload: unknown) {
       if (interaction.replied || interaction.deferred) throw acknowledgedTwice();

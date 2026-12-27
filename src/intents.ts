@@ -37,6 +37,8 @@ const EVENT_INTENTS: Partial<Record<keyof ClientEvents, GatewayIntentBits[]>> = 
   stageInstanceCreate: [I.Guilds],
   stageInstanceDelete: [I.Guilds],
   stageInstanceUpdate: [I.Guilds],
+  voiceChannelStatusUpdate: [I.Guilds],
+  voiceChannelStartTimeUpdate: [I.Guilds],
   // Members (privileged)
   guildMemberAdd: [I.GuildMembers],
   guildMemberRemove: [I.GuildMembers],
@@ -62,6 +64,7 @@ const EVENT_INTENTS: Partial<Record<keyof ClientEvents, GatewayIntentBits[]>> = 
   // Integrations, webhooks, invites
   guildIntegrationsUpdate: [I.GuildIntegrations],
   webhooksUpdate: [I.GuildWebhooks],
+  webhookUpdate: [I.GuildWebhooks],
   inviteCreate: [I.GuildInvites],
   inviteDelete: [I.GuildInvites],
   // Voice
@@ -100,11 +103,13 @@ const EVENT_PARTIALS: Partial<Record<keyof ClientEvents, Partials[]>> = {
   messageReactionRemove: [Partials.Message, Partials.Channel, Partials.Reaction],
   messageReactionRemoveAll: [Partials.Message, Partials.Channel],
   messageReactionRemoveEmoji: [Partials.Message, Partials.Channel, Partials.Reaction],
-  messagePollVoteAdd: [Partials.Message, Partials.Channel],
-  messagePollVoteRemove: [Partials.Message, Partials.Channel],
+  messagePollVoteAdd: [Partials.Message, Partials.Channel, Partials.Poll, Partials.PollAnswer],
+  messagePollVoteRemove: [Partials.Message, Partials.Channel, Partials.Poll, Partials.PollAnswer],
   messageDelete: [Partials.Message],
+  messageDeleteBulk: [Partials.Message],
   messageUpdate: [Partials.Message],
   guildMemberRemove: [Partials.GuildMember],
+  guildMemberUpdate: [Partials.GuildMember],
   guildScheduledEventUserAdd: [Partials.GuildScheduledEvent],
   guildScheduledEventUserRemove: [Partials.GuildScheduledEvent],
   typingStart: [Partials.Channel],

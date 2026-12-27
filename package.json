@@ -1,6 +1,6 @@
 {
   "name": "@ix-xs/djs-bot",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "Discord bots, fully typed. A TypeScript-first framework on top of discord.js: typed commands, buttons and forms, automatic intents and deferral, i18n, jobs, a store and a CLI.",
   "keywords": [
     "discord",
@@ -94,7 +94,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:types": "tsc -p tsconfig.test.json",
+    "test:types": "tsc -p tsconfig.test.json && tsc -p examples/tsconfig.json",
     "attw": "attw --pack .",
     "check": "npm run typecheck && npm run test:types && npm run build && npm test",
     "bench": "tsx benchmarks/run.ts",
@@ -109,21 +109,21 @@
     "bench:dispatch": "tsx benchmarks/dispatch.ts"
   },
   "dependencies": {
-    "@ix-xs/node-comfort": "^3.1.0"
+    "@ix-xs/node-comfort": "^3.1.1"
   },
   "peerDependencies": {
-    "discord.js": "^14.27.0"
+    "discord.js": "^14.29.0"
   },
   "devDependencies": {
-    "@arethetypeswrong/cli": "^0.18.0",
-    "@types/node": "^22.10.0",
-    "discord.js": "^14.28.1",
-    "tinybench": "^6.2.3",
+    "@arethetypeswrong/cli": "^0.18.6",
+    "@types/node": "^22.20.8",
+    "discord.js": "^14.29.0",
+    "tinybench": "^6.2.6",
     "tsup": "^9.0.0",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "vite": "^8.3.6",
-    "vitest": "^5.1.0"
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
   },
   "publishConfig": {
     "access": "public"

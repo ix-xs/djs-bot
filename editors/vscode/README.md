@@ -12,6 +12,7 @@ block, in TypeScript **or** JavaScript.
 | `dsub` | command with subcommands |
 | `devent` | gateway event |
 | `dbutton` | typed button |
+| `dmenuitem` | overflow menu item |
 | `dselect` | string select menu |
 | `dselectuser` | user, role, channel or mentionable select menu |
 | `dmodal` | modal |
@@ -39,8 +40,8 @@ workspace.
 ```bash
 cd editors/vscode
 npm install -g @vscode/vsce
-vsce package          # produces djs-bot-snippets-1.1.0.vsix
-code --install-extension djs-bot-snippets-1.1.0.vsix
+vsce package          # produces djs-bot-snippets-1.2.0.vsix
+code --install-extension djs-bot-snippets-1.2.0.vsix
 ```
 
 Or publish it to the Marketplace with `vsce publish` (requires a publisher).

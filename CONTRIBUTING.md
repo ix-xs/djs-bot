@@ -17,7 +17,7 @@ So end users interact with just three things: the **CLI** (`npx djs-bot …`), t
 
 ## Prerequisites
 
-- Node.js ≥ 22 (a dependency uses the built-in `node:sqlite`)
+- Node.js 22.23.4+, 24.22.1+ or 26.12.1+ (the versions node-comfort supports)
 - `npm install` (installs dev deps: TypeScript, tsup, vitest, tsx, …)
 
 ## Everyday commands (all from the repo root)

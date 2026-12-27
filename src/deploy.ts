@@ -17,6 +17,7 @@ import {
   REST,
   Routes,
   type RESTPostAPIApplicationCommandsJSONBody,
+  type RESTPostAPIChatInputApplicationCommandsJSONBody,
   type PermissionResolvable,
 } from "discord.js";
 import comfort from "@ix-xs/node-comfort";
@@ -89,7 +90,7 @@ function subcommandToJSON(name: string, sub: SubcommandDefinition): Record<strin
 }
 
 /** Converts one slash command definition to the REST JSON body Discord expects. */
-export function commandToJSON(command: CommandDefinition): RESTPostAPIApplicationCommandsJSONBody {
+export function commandToJSON(command: CommandDefinition): RESTPostAPIChatInputApplicationCommandsJSONBody {
   let options: Record<string, unknown>[] = [];
   if (command.groups || command.subcommands) {
     if (command.groups) {
@@ -120,7 +121,7 @@ export function commandToJSON(command: CommandDefinition): RESTPostAPIApplicatio
   if (command.descriptionLocalizations) body.description_localizations = command.descriptionLocalizations;
   applyPermissions(body, command.dmPermission, command.defaultMemberPermissions);
   applyInstall(body, command.integrationTypes, command.contexts);
-  return body as unknown as RESTPostAPIApplicationCommandsJSONBody;
+  return body as unknown as RESTPostAPIChatInputApplicationCommandsJSONBody;
 }
 
 /** Converts a context-menu (user/message) command to its REST JSON body. */

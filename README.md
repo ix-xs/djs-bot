@@ -16,9 +16,9 @@ automatic intents and deferral, i18n, jobs, a store and a CLI.
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
 
 **[Documentation](https://ix-xs.github.io/djs-bot/)** ·
-[Tutorial](https://ix-xs.github.io/djs-bot/tutorial/what-you-need/) ·
-[API reference](https://ix-xs.github.io/djs-bot/api/exports/) ·
-[Recipes](https://ix-xs.github.io/djs-bot/recipes/moderation/) ·
+[Configuration](https://ix-xs.github.io/djs-bot/basics/configuration/) ·
+[API reference](https://ix-xs.github.io/djs-bot/reference/) ·
+[Upgrading](https://ix-xs.github.io/djs-bot/help/upgrading/) ·
 [Troubleshooting](https://ix-xs.github.io/djs-bot/help/troubleshooting/)
 
 </div>
@@ -27,7 +27,7 @@ automatic intents and deferral, i18n, jobs, a store and a CLI.
 npm install @ix-xs/djs-bot discord.js
 ```
 
-Requires **Node 22.23.4+, 24.22.1+ or 26.12.1+** and **discord.js 14.27+**.
+Requires **Node 22.23.4+, 24.22.1+ or 26.12.1+** and **discord.js 14.29+**.
 
 ---
 
@@ -62,7 +62,7 @@ export default defineBot({
 | Copy-pasted `deploy-commands.js`, ghost commands, 429s | **Diff deployer** - declarative: adds/updates/**removes** to match your code; mix **global + per-server** commands (`guilds: [...]`), with `--dry-run` |
 | "This application did not respond" | **Automatic deferral + error boundaries** - `defaults: { defer: true }` acknowledges slow handlers for you; every interaction is wrapped, logged with a correlation id and answered |
 | A bot that only speaks English | **Your wording** - localized command names, `ctx.t()` for your replies, and `messages` to reword or translate everything the framework itself says |
-| Modals limited to text boxes | **Modern modals** - dropdowns, user/role/channel pickers, file uploads, radio buttons and checkboxes, all typed in `ctx.fields` |
+| Modals limited to text boxes | **Modern modals** - dropdowns, user/role/channel pickers, file uploads, color pickers, radio buttons and checkboxes, all typed in `ctx.fields` |
 | Counters that lose updates under load | **Atomic store** - `store.increment()` and `store.update()` never lose a write; SQLite or memory built in, anything else in four methods |
 | Decorator magic you can't debug | **No side-effect loading** - files export `define*()` objects; nothing registers by importing. `djs-bot explain` shows it all |
 | Bots are impossible to unit-test | **Test harness** - invoke handlers with no token, no network |
@@ -72,7 +72,7 @@ export default defineBot({
 ## Install
 
 Requires **Node 22.23.4, 24.22.1 or 26.12.1**, or a later release of these
-lines (Node 23 and 25 are not supported), and **discord.js 14.27 or newer**.
+lines (Node 23 and 25 are not supported), and **discord.js 14.29 or newer**.
 Earlier Node releases have a flaw in their built-in `fetch()` that one
 malicious server response can use to stop the process. `npx djs-bot doctor`
 checks the version you run.
@@ -99,11 +99,11 @@ Everything lives at **[ix-xs.github.io/djs-bot](https://ix-xs.github.io/djs-bot/
 
 | Section | For |
 | --- | --- |
-| [Quick start](https://ix-xs.github.io/djs-bot/quick-start/) | A working bot in five steps |
-| [Tutorial](https://ix-xs.github.io/djs-bot/tutorial/what-you-need/) | Zero to a deployed bot, no prior experience assumed |
-| [Guides](https://ix-xs.github.io/djs-bot/basics/project-layout/) | One topic at a time: commands, components, events, data, ops |
-| [API reference](https://ix-xs.github.io/djs-bot/api/exports/) | Every export, option and error code |
-| [Recipes](https://ix-xs.github.io/djs-bot/recipes/moderation/) | Complete features to copy: moderation, tickets, role menus, levelling, hosting |
+| [Installation](https://ix-xs.github.io/djs-bot/) | Requirements, install, first start |
+| [Configuration](https://ix-xs.github.io/djs-bot/basics/configuration/) | Every field of `defineBot` |
+| [Guides](https://ix-xs.github.io/djs-bot/basics/project-layout/) | One topic at a time: commands, components, events, data, production |
+| [API reference](https://ix-xs.github.io/djs-bot/reference/) | Every export, with its options, its types and what it returns |
+| [Upgrading](https://ix-xs.github.io/djs-bot/help/upgrading/) | What changes from one version to the next |
 | [Troubleshooting](https://ix-xs.github.io/djs-bot/help/troubleshooting/) | Symptom, cause, fix |
 | [Glossary](https://ix-xs.github.io/djs-bot/help/glossary/) | Every Discord and framework term in plain language |
 
@@ -203,6 +203,7 @@ side effect.
 | `defineCommand` | a slash command | `*.command.ts` |
 | `defineEvent` | a gateway listener | `*.event.ts` |
 | `defineButton` | a button + typed customId | `*.button.ts` |
+| `defineMenuItem` | an action of an overflow menu | `*.menuitem.ts` |
 | `defineStringSelect` | a string select menu | `*.select.ts` |
 | `defineModal` | a modal | `*.modal.ts` |
 | `defineService` | an injectable service | `*.service.ts` |
@@ -295,6 +296,13 @@ Param codecs: `p.string`, `p.number`, `p.boolean`, `p.oneOf("a", "b")`. If
 the encoded id would exceed Discord's 100-char limit you get a coded error
 (`DJSBOT_E020`) instead of a silent runtime failure.
 
+`defineMenuItem` declares an action of an overflow menu (the `...` button) the
+same way, and `ui.menu()` groups them:
+
+```ts
+ui.row(button, ui.menu(ArchiveTicket.build({ ticketId }), DeleteTicket.build({ ticketId })));
+```
+
 ## Select menus & modals
 
 ```ts
@@ -325,7 +333,7 @@ await ctx.showModal(Feedback);
 ```
 
 `field` also has `users`, `roles`, `channels`, `mentionables`, `radio`,
-`checkboxes` and `text`.
+`checkboxes`, `color` and `text`.
 
 ## Events & intent autopilot
 

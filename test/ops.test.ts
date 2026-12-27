@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   createAuditLog,
   memoryAuditSink,
@@ -6,10 +6,31 @@ import {
   featureEnabled,
   startHealthServer,
   memoryStore,
+  defineBot,
+  defineCommand,
+  loggerAuditSink,
+  createLogger,
 } from "../src/index.js";
 import type { AddressInfo } from "node:net";
+import { fakeInteraction } from "./fakes.js";
 
 describe("audit log", () => {
+  it("gives the logger of the bot to a loggerAuditSink created without one", async () => {
+    const ban = defineCommand({ name: "ban", description: "Ban", run: async (ctx) => void (await ctx.audit("member.ban")) });
+    const own = createLogger({ level: "silent" });
+    const bot = defineBot({
+      logger: { level: "silent" },
+      features: [ban],
+      audit: { sinks: [loggerAuditSink(), loggerAuditSink(own)] },
+    });
+    const lines = [vi.spyOn(bot.logger, "info"), vi.spyOn(own, "info")];
+    await bot.load();
+    (bot as unknown as { _client: unknown })._client = { ws: { ping: 1 } };
+    await (bot as unknown as { handleInteraction(i: unknown): Promise<void> }).handleInteraction(fakeInteraction({ commandName: "ban" }));
+    const audits = lines.map((line) => line.mock.calls.filter(([, message]) => message === "audit: member.ban").length);
+    expect(audits).toEqual([1, 1]);
+  });
+
   it("records and queries with filters", async () => {
     const audit = createAuditLog({ sinks: [memoryAuditSink()] });
     await audit.record("member.ban", { actorId: "mod", guildId: "g1", targetId: "u1" });

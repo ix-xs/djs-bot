@@ -225,6 +225,7 @@ async function cmdExplain(entryArg: string | undefined, json: boolean): Promise<
   section("User commands", d.userCommands);
   section("Message commands", d.messageCommands);
   section("Buttons", d.buttons);
+  section("Menu items", d.menuItems);
   section("Select menus", d.selectMenus);
   section("Modals", d.modals);
   section("Events", d.events);
@@ -242,7 +243,7 @@ async function cmdExplain(entryArg: string | undefined, json: boolean): Promise<
   process.exit(0);
 }
 
-const MIN_DISCORD_JS = "14.27.0";
+const MIN_DISCORD_JS = "14.29.0";
 
 /**
  * What git says of `.env`: whether it is ignored, and whether it is already
@@ -288,7 +289,7 @@ async function cmdDoctor(entryArg?: string): Promise<void> {
   else ok("DISCORD_CLIENT_ID is set");
 
   const devGuild = process.env.DISCORD_DEV_GUILD;
-  if (!devGuild) warn("DISCORD_DEV_GUILD is not set - commands will take up to an hour to appear while you develop");
+  if (!devGuild) warn("DISCORD_DEV_GUILD is not set - commands are deployed globally, and Discord clients can take a while to show the changes");
   else if (!/^\d{17,20}$/.test(devGuild)) fail("DISCORD_DEV_GUILD is not a valid id (expected 17-20 digits)");
   else ok("DISCORD_DEV_GUILD is set");
 
@@ -304,7 +305,7 @@ async function cmdDoctor(entryArg?: string): Promise<void> {
   try {
     const bot = await loadBot(entryArg, "doctor");
     const d = await bot.describe();
-    const components = d.buttons.length + d.selectMenus.length + d.modals.length;
+    const components = d.buttons.length + d.menuItems.length + d.selectMenus.length + d.modals.length;
     ok(
       `Loaded ${d.commands.length + d.userCommands.length + d.messageCommands.length} command(s), ` +
         `${components} component(s), ${d.events.length} event(s), ${d.jobs.length} job(s), ${d.services.length} service(s)`,
@@ -341,9 +342,15 @@ async function cmdGenerate(args: readonly string[]): Promise<void> {
     process.exit(1);
   }
   const featuresDir = comfort.fs.exists(path.resolve("src/features")) ? "src/features" : "features";
-  const kebab = comfort.str.kebabCase(name);
-  const pascal = comfort.str.pascalCase(name);
-  const dir = path.resolve(featuresDir, kebab);
+  // "tickets/open" is `open` in the folder `tickets`; "ping" gets a folder of its own.
+  const parts = name.split(/[\\/]+/).map((part) => comfort.str.kebabCase(part)).filter(Boolean);
+  const kebab = parts.pop();
+  if (!kebab) {
+    bad(`"${name}" is not a name.`);
+    process.exit(1);
+  }
+  const pascal = comfort.str.pascalCase(kebab);
+  const dir = path.resolve(featuresDir, ...(parts.length > 0 ? parts : [kebab]));
   const file = TEMPLATES[type as keyof typeof TEMPLATES];
   if (!file) {
     bad(`Unknown generator "${type}". Available: ${Object.keys(TEMPLATES).join(", ")}.`);
@@ -434,7 +441,7 @@ ${bold("Commands")}
   ${cyan("clear")} [entry]            Remove all commands  ${gray("(--global | --guild <id>)")}
   ${cyan("doctor")} [entry]           Diagnose config, intents & permissions
   ${cyan("explain")} [entry]          Print what's loaded and why  ${gray("(--json)")}
-  ${cyan("generate")} <type> <name>   Scaffold a definition file
+  ${cyan("generate")} <type> <name>   Scaffold a definition file  ${gray("(ticket, or tickets/open)")}
   ${cyan("init")}                     Scaffold a minimal starter
   ${cyan("help")}, ${cyan("version")}            Show help / version`);
 }
@@ -536,6 +543,23 @@ export const ${pascal}Button = defineButton({
 });
 `,
   }),
+  menuitem: (kebab: string, pascal: string) => ({
+    filename: `${kebab}.menuitem.ts`,
+    content: `import { defineMenuItem, p } from "@ix-xs/djs-bot";
+
+export const ${pascal}Item = defineMenuItem({
+  id: "${kebab}",
+  params: { id: p.string },
+  label: "${pascal}",
+  run: async (ctx) => {
+    await ctx.reply.success(\`Clicked with id \${ctx.params.id}\`);
+  },
+});
+
+// Show it in a message that has the IsComponentsV2 flag:
+// ui.row(ui.menu(${pascal}Item.build({ id: "42" })))
+`,
+  }),
   modal: (kebab: string, pascal: string) => ({
     filename: `${kebab}.modal.ts`,
     content: `import { defineModal, field } from "@ix-xs/djs-bot";
@@ -546,7 +570,7 @@ export const ${pascal}Modal = defineModal({
   fields: {
     body: field.paragraph({ label: "Your message", required: true }),
     // also available: field.select, field.users, field.roles, field.channels,
-    // field.files, field.radio, field.checkboxes, field.checkbox, field.text
+    // field.files, field.radio, field.checkboxes, field.checkbox, field.color, field.text
   },
   run: async (ctx) => {
     await ctx.reply.success(\`Received: \${ctx.fields.body}\`);
@@ -651,7 +675,6 @@ const STARTER = {
 // DISCORD_TOKEN, DISCORD_CLIENT_ID and DISCORD_DEV_GUILD, in .env.
 const bot = defineBot({
   features: \`\${import.meta.dirname}/features\`,
-  intents: "auto",
   // Acknowledge slow handlers automatically, so they never hit the 3 s limit.
   defaults: { defer: true },
 });

@@ -10,6 +10,8 @@ import {
   field,
   defineCommand,
   defineButton,
+  defineMenuItem,
+  ui,
   defineModal,
   defineService,
   defineStringSelect,
@@ -21,6 +23,7 @@ import {
   type InferParams,
   type InferFields,
 } from "../src/index.js";
+import { ButtonBuilder, type ActionRowBuilder, type BaseMessageOptions, type OverflowMenuBuilder } from "discord.js";
 import type { Attachment, Collection, GuildBasedChannel, GuildMember, Role, User } from "discord.js";
 
 /* ------------------------------- helpers --------------------------------- */
@@ -217,3 +220,39 @@ const Picked = defineStringSelect({ id: "pick", params: { page: p.number }, run:
 type _s1 = Expect<Equal<typeof Picked, StringSelectDefinition<{ page: typeof p.number }>>>;
 type _s2 = Expect<Equal<SelectMenuDefinition<{ page: typeof p.number }>, StringSelectDefinition<{ page: typeof p.number }>>>;
 type _s3 = Expect<Equal<typeof defineSelectMenu, typeof defineStringSelect>>;
+
+/* ----------------------- color fields and menu items ---------------------- */
+
+const colorFields = {
+  accent: field.color({ label: "Accent", required: true }),
+  other: field.color({ label: "Other" }),
+};
+type Colors = InferFields<typeof colorFields>;
+type _color1 = Expect<Equal<Colors["accent"], number>>;
+type _color2 = Expect<Equal<Colors["other"], number | undefined>>;
+
+const Archive = defineMenuItem({
+  id: "ticket:archive",
+  label: "Archive",
+  params: { ticketId: p.string, page: p.number },
+  run: (ctx) => {
+    type _m1 = Expect<Equal<typeof ctx.params.ticketId, string>>;
+    type _m2 = Expect<Equal<typeof ctx.params.page, number>>;
+    void ctx.update.disable();
+  },
+});
+Archive.build({ ticketId: "1", page: 2 });
+// @ts-expect-error a param is missing
+Archive.build({ ticketId: "1" });
+// @ts-expect-error the label is required by Discord
+defineMenuItem({ id: "x", run: () => undefined });
+
+// A row mixes buttons and an overflow menu, and goes anywhere a row goes.
+const button = new ButtonBuilder();
+const mixed = ui.row(button, ui.menu(Archive.build({ ticketId: "1", page: 2 })));
+type _row1 = Expect<Equal<typeof mixed, ActionRowBuilder<ButtonBuilder | OverflowMenuBuilder>>>;
+const plain = ui.row<ButtonBuilder>(button);
+type _row2 = Expect<Equal<typeof plain, ActionRowBuilder<ButtonBuilder>>>;
+ui.container({}, mixed, ui.row(button));
+const message: BaseMessageOptions = { components: [mixed, ui.row(button)] };
+void message;

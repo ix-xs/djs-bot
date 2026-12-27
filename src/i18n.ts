@@ -6,15 +6,52 @@
  * localizations (which are declared on the command and shown in the picker).
  *
  * Features: nested keys (`"welcome.title"`), `{var}` interpolation, `{count}`
- * pluralization (`{ one, other }`), and locale fallback.
+ * pluralization with the rules of each language, and locale fallback.
  *
  * @module i18n
  */
 import comfort from "@ix-xs/node-comfort";
 
+/**
+ * The forms of a message that depends on `count`, named as in `Intl.PluralRules`.
+ * `other` is the fallback. A language uses the forms it needs: `one` and `other`
+ * in English or French, `few` and `many` as well in Polish or Russian.
+ */
+export interface PluralForms {
+  /** The form of `0` in the languages that have one, such as Arabic. */
+  zero?: string;
+  /** The singular: `1` in English, `0` and `1` in French. */
+  one: string;
+  /** The dual, in Arabic for example. */
+  two?: string;
+  /** The form of small numbers in Slavic languages, such as `2` to `4`. */
+  few?: string;
+  /** The form of larger numbers in Slavic languages, such as `5` and more. */
+  many?: string;
+  /** Every other number. */
+  other: string;
+}
+
 /** A (possibly nested) tree of translation strings. */
 export interface Messages {
-  [key: string]: string | { one: string; other: string } | Messages;
+  [key: string]: string | PluralForms | Messages;
+}
+
+/** The plural rules of each locale, created once. */
+const rules = new Map<string, Intl.PluralRules>();
+
+/** The form `count` takes in `locale`. A key that is not a locale follows English. */
+function pluralForm(locale: string, count: number): Intl.LDMLPluralRule {
+  let rule = rules.get(locale);
+  if (!rule) {
+    try {
+      rule = new Intl.PluralRules(locale);
+    } catch {
+      rule = new Intl.PluralRules("en");
+    }
+    rules.set(locale, rule);
+  }
+  return rule.select(count);
 }
 
 /** Options for {@link createI18n}. */
@@ -71,9 +108,8 @@ export function createI18n(options: I18nOptions): I18n {
     if (entry === undefined || entry === null) return undefined;
 
     if (typeof entry === "object" && "one" in entry && "other" in entry) {
-      const count = Number(vars?.count ?? 0);
-      const form = count === 1 ? (entry as { one: string }).one : (entry as { other: string }).other;
-      return interpolate(form, vars);
+      const forms = entry as PluralForms;
+      return interpolate(forms[pluralForm(locale, Number(vars?.count ?? 0))] ?? forms.other, vars);
     }
     if (typeof entry === "string") return interpolate(entry, vars);
     return undefined;

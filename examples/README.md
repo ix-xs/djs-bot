@@ -48,9 +48,9 @@ npx djs-bot doctor     # diagnose config, intents, permissions
 ### TypeScript
 
 ```ts
-import { defineBot, defineCommand, s, env } from "@ix-xs/djs-bot";
+import { defineBot, defineCommand, s } from "@ix-xs/djs-bot";
 
-export default defineBot({ token: env("DISCORD_TOKEN"), features: "./src/features" })
+export default defineBot({ features: "./src/features" })
   .use(defineCommand({
     name: "ping",
     description: "Ping",
@@ -65,9 +65,9 @@ Everything is fully typed - `ctx.options`, `ctx.params`, `ctx.fields`,
 ### JavaScript (CommonJS)
 
 ```js
-const { defineBot, defineCommand, env } = require("@ix-xs/djs-bot");
+const { defineBot, defineCommand } = require("@ix-xs/djs-bot");
 
-const bot = defineBot({ token: env("DISCORD_TOKEN"), features: `${__dirname}/features` });
+const bot = defineBot({ features: `${__dirname}/features` });
 bot.use(defineCommand({ name: "ping", description: "Ping", run: (ctx) => ctx.reply.success("Pong!") }));
 module.exports = bot;
 if (!process.env.DJSBOT_CLI) bot.start();

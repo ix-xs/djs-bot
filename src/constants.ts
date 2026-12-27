@@ -4,7 +4,7 @@
  */
 
 /** The current framework version (kept in sync with package.json at build time). */
-export const VERSION = "1.7.0";
+export const VERSION = "1.8.0";
 
 /** Human-facing framework name, used in logs and CLI output. */
 export const FRAMEWORK_NAME = "djs-bot";
@@ -31,6 +31,7 @@ export const FILE_SUFFIXES = [
   ".event",
   ".trigger",
   ".button",
+  ".menuitem",
   ".select",
   ".modal",
   ".service",

@@ -17,6 +17,8 @@ import {
   UserSelectMenuBuilder,
   type APISelectMenuOption,
   type SelectMenuComponentOptionData,
+  MenuActionItemBuilder,
+  MenuActionItemStyle,
   type ChannelType,
   type Client,
   type ClientEvents,
@@ -40,6 +42,7 @@ import type {
   ButtonContext,
   CommandContext,
   DeferOption,
+  MenuItemContext,
   MessageCommandContext,
   ModalContext,
   SelectMenuContext,
@@ -55,6 +58,7 @@ import {
 } from "./schema.js";
 import { encodeCustomId } from "./customId.js";
 import { deprecated } from "./deprecate.js";
+import { parseItemEmoji } from "./ui.js";
 import { assertModalFields, buildModal, withModalText, type ModalTextOptions } from "./modal.js";
 import { parseSchedule } from "./scheduler.js";
 import { BotError } from "./errors.js";
@@ -746,6 +750,108 @@ export function defineButton<P extends ParamMap = Record<string, never>>(
 }
 
 /* -------------------------------------------------------------------------- */
+/*  Overflow menu items                                                       */
+/* -------------------------------------------------------------------------- */
+
+/** Visual configuration for a built menu item. */
+export interface MenuItemVisualOptions {
+  /** The text of the item (up to 80 characters). */
+  label?: string;
+  /** The line under the label (up to 100 characters). */
+  description?: string;
+  /** An emoji shown before the label: a unicode emoji or `<:name:id>`. */
+  emoji?: string;
+  /** Whether the item is shown in red. */
+  danger?: boolean;
+  /** Whether the item is greyed out and cannot be clicked. */
+  disabled?: boolean;
+}
+
+/** A defined overflow menu item. */
+export interface MenuItemDefinition<P extends ParamMap = ParamMap> {
+  /** Marks the object as a menu item for the loader. */
+  readonly kind: "menuItem";
+  /** The routing key, the first part of the customId. */
+  readonly id: string;
+  /** The schema of the params encoded in the customId. */
+  readonly params: P;
+  /** Preconditions checked before the handler. */
+  readonly guards: readonly Guard[];
+  /** Automatic deferral for this item. */
+  readonly defer?: DeferOption;
+  /** The handler. `ctx.params` is decoded and typed. */
+  run(ctx: MenuItemContext<InferParams<P>>): unknown | Promise<unknown>;
+  /** Builds a discord.js menu item whose customId encodes the given params, to pass to `ui.menu()`. */
+  build(params?: InferParams<P>, visual?: MenuItemVisualOptions): MenuActionItemBuilder;
+}
+
+/** Input accepted by {@link defineMenuItem}. */
+export interface MenuItemInput<P extends ParamMap> {
+  /** Stable routing key, e.g. `"ticket:archive"`. */
+  id: string;
+  /** Default text used by `build()` when not overridden. Discord requires one. */
+  label: string;
+  /** Default second line used by `build()` when not overridden. */
+  description?: string;
+  /** Default emoji used by `build()` when not overridden. */
+  emoji?: string;
+  /** Show the item in red, for an action that destroys something. Default `false`. */
+  danger?: boolean;
+  /** Typed params encoded into the customId. */
+  params?: P;
+  /** Preconditions before `run`. */
+  guards?: Guard[];
+  /**
+   * Acknowledge the click for you. With `"update"` there is no loading message,
+   * and the handler then edits the message with `ctx.update`.
+   */
+  defer?: DeferOption;
+  /** The handler. `ctx.params` is decoded and typed. */
+  run: (ctx: MenuItemContext<InferParams<P>>) => unknown | Promise<unknown>;
+}
+
+/**
+ * Defines an action of an overflow menu (the "..." button). It works like a
+ * button: `Item.build(params)` encodes the params, `ctx.params` decodes them.
+ * `ui.menu()` groups the items. The message needs the `IsComponentsV2` flag.
+ * @example
+ * export const Archive = defineMenuItem({
+ *   id: "ticket:archive",
+ *   label: "Archive",
+ *   params: { ticketId: p.string },
+ *   run: (ctx) => ctx.reply.success(`Archived ${ctx.params.ticketId}`),
+ * });
+ *
+ * ui.row(ui.menu(Archive.build({ ticketId })));
+ */
+export function defineMenuItem<P extends ParamMap = Record<string, never>>(
+  input: MenuItemInput<P>,
+): MenuItemDefinition<P> {
+  assertComponentId("menu item", input.id);
+  const params = (input.params ?? {}) as P;
+  return {
+    kind: "menuItem",
+    id: input.id,
+    params,
+    guards: input.guards ?? [],
+    defer: input.defer,
+    run: input.run,
+    build(values, visual = {}) {
+      const item = new MenuActionItemBuilder()
+        .setCustomId(encodeCustomId(input.id, params, values as Record<string, unknown>))
+        .setLabel(visual.label ?? input.label)
+        .setStyle((visual.danger ?? input.danger) ? MenuActionItemStyle.Danger : MenuActionItemStyle.Default);
+      const description = visual.description ?? input.description;
+      const emoji = visual.emoji ?? input.emoji;
+      if (description) item.setDescription(description);
+      if (emoji) item.setEmoji(parseItemEmoji(emoji));
+      if (visual.disabled) item.setDisabled(true);
+      return item;
+    },
+  };
+}
+
+/* -------------------------------------------------------------------------- */
 /*  Select menus                                                              */
 /* -------------------------------------------------------------------------- */
 
@@ -1273,6 +1379,7 @@ export type AnyDefinition =
   | EventDefinition
   | TriggerDefinition
   | ButtonDefinition
+  | MenuItemDefinition
   | AnySelectDefinition
   | ModalDefinition
   | ServiceDefinition
@@ -1303,6 +1410,8 @@ export interface FeatureDefinition {
   readonly triggers: readonly TriggerDefinition[];
   /** Buttons of the feature. */
   readonly buttons: readonly ButtonDefinition[];
+  /** Overflow menu items of the feature. */
+  readonly menuItems: readonly MenuItemDefinition[];
   /** Select menus of the feature, of any kind. */
   readonly selectMenus: readonly AnySelectDefinition[];
   /** Modals of the feature. */
@@ -1337,6 +1446,8 @@ export interface FeatureInput {
   triggers?: TriggerDefinition[];
   /** Buttons to register. */
   buttons?: ButtonDefinition[];
+  /** Overflow menu items to register. */
+  menuItems?: MenuItemDefinition[];
   /** Select menus to register, of any kind. */
   selectMenus?: AnySelectDefinition[];
   /** Modals to register. */
@@ -1367,6 +1478,7 @@ export function defineFeature(input: FeatureInput): FeatureDefinition {
     events: input.events ?? [],
     triggers: input.triggers ?? [],
     buttons: input.buttons ?? [],
+    menuItems: input.menuItems ?? [],
     selectMenus: input.selectMenus ?? [],
     modals: input.modals ?? [],
     services: input.services ?? [],

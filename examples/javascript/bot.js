@@ -2,13 +2,13 @@
 // You still get full editor autocomplete & type hints from the shipped types.
 //
 //   node bot.js            (or)  npx djs-bot dev bot.js
-const { defineBot, env } = require("@ix-xs/djs-bot");
+const { defineBot } = require("@ix-xs/djs-bot");
 
+// The token, the application id and the test server id come from
+// DISCORD_TOKEN, DISCORD_CLIENT_ID and DISCORD_DEV_GUILD, in .env.
 const bot = defineBot({
-  token: env("DISCORD_TOKEN"),
   features: `${__dirname}/features`, // CommonJS __dirname
   intents: "auto",
-  deploy: { devGuildId: env.optional("DISCORD_DEV_GUILD") },
 });
 
 module.exports = bot;

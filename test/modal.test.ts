@@ -115,6 +115,49 @@ describe("defineModal", () => {
   });
 });
 
+describe("field.color", () => {
+  const codeOf = (color: number) => {
+    try {
+      defineModal({ id: "a", title: "A", fields: { c: field.color({ label: "C", default: color }) }, run: () => undefined });
+    } catch (error) {
+      return isBotError(error) ? error.code : "other";
+    }
+    return undefined;
+  };
+  const Theme = defineModal({
+    id: "theme",
+    title: "Theme",
+    fields: {
+      accent: field.color({ label: "Accent", description: "Of the cards", required: true, default: 0x5865f2 }),
+      other: field.color({ label: "Other", default: 0 }),
+    },
+    run: (ctx) => ctx.reply(String(ctx.fields.accent)),
+  });
+
+  it("builds a color picker in a label", () => {
+    const [accent, other] = Theme.build().toJSON().components as Array<Record<string, any>>;
+    expect(accent).toMatchObject({ type: ComponentType.Label, label: "Accent", description: "Of the cards" });
+    expect(accent!.component).toMatchObject({ type: ComponentType.ColorPicker, required: true });
+    expect(Object.values(accent!.component)).toContain(0x5865f2);
+    // Black is a color, not an absent default.
+    expect(Object.values(other!.component)).toContain(0);
+    expect(other!.component.required).toBe(false);
+  });
+
+  it("refuses a default that is not a color", () => {
+    expect([0, 0xffffff].map(codeOf)).toEqual([undefined, undefined]);
+    expect([-1, 0x1000000, 1.5, Number.NaN].map(codeOf)).toEqual(Array(4).fill("DJSBOT_E014"));
+  });
+
+  it("reads a number, black included, and undefined when nothing was chosen", () => {
+    const read = (value: number | null) =>
+      readModalFields({ c: field.color({ label: "C" }) }, { getField: () => ({ value }) } as never).c;
+    expect([read(0x5865f2), read(0), read(null)]).toEqual([0x5865f2, 0, undefined]);
+    const missing = { getField: () => { throw new Error("no such component"); } } as never;
+    expect(readModalFields({ c: field.color({ label: "C" }) }, missing).c).toBeUndefined();
+  });
+});
+
 describe("readModalFields", () => {
   const users = new Collection([["1", { id: "1" }]]);
   const files = new Collection([["9", { id: "9", name: "a.png" }]]);
@@ -127,6 +170,7 @@ describe("readModalFields", () => {
     getSelectedMentionables: () => null,
     getUploadedFiles: () => files,
     getRadioGroup: () => null,
+    getField: () => ({ value: null }),
     getCheckboxGroup: () => ["a", "b"],
     getCheckbox: () => true,
   } as never;
