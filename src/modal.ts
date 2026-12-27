@@ -13,6 +13,8 @@ import {
   CheckboxBuilder,
   CheckboxGroupBuilder,
   Collection,
+  ColorPickerBuilder,
+  ComponentType,
   FileUploadBuilder,
   LabelBuilder,
   MentionableSelectMenuBuilder,
@@ -29,7 +31,7 @@ import {
 } from "discord.js";
 import { BotError } from "./errors.js";
 import { assertFileType } from "./validate.js";
-import type { FieldChoice, FieldDef, FieldMap } from "./schema.js";
+import type { FieldChoice, FieldDef, FieldMap, FileType } from "./schema.js";
 
 /** Discord's limit on top-level components in one modal. */
 export const MODAL_MAX_COMPONENTS = 5;
@@ -48,6 +50,7 @@ export const MODAL_LIMITS = {
   /** Most files one upload field accepts. */
   files: 10,
   fileTypes: 10,
+  color: 0xffffff,
 } as const;
 
 interface FieldConfig {
@@ -62,7 +65,7 @@ interface FieldConfig {
   defaultValues?: readonly string[];
   channelTypes?: readonly ChannelType[];
   fileTypes?: readonly string[];
-  default?: boolean;
+  default?: boolean | number;
 }
 
 /** How many options each choice field accepts: [fewest, most]. */
@@ -198,6 +201,13 @@ export function assertModalFields(modalId: string, fields: FieldMap, title?: str
       reject(`${field}: minValues (${minValues}) is greater than maxValues (${maxValues})`);
     }
 
+    if (def.kind === "color" && cfg.default !== undefined) {
+      const color = cfg.default as number;
+      if (!Number.isInteger(color) || color < 0 || color > MODAL_LIMITS.color) {
+        reject(`${field}: the default color must be an integer from 0 to 0xffffff`);
+      }
+    }
+
     const fileTypes = cfg.fileTypes ?? [];
     if (fileTypes.length > MODAL_LIMITS.fileTypes) {
       reject(`${field} lists ${fileTypes.length} file types (max ${MODAL_LIMITS.fileTypes})`);
@@ -276,11 +286,8 @@ function attach(label: LabelBuilder, name: string, def: FieldDef, cfg: FieldConf
       label.setMentionableSelectMenuComponent(applyPick(new MentionableSelectMenuBuilder(), name, def, cfg));
       return;
     case "files": {
-      // `file_types` goes in as raw data, which the builder keeps, rather than
-      // through `setFileTypes()`: only discord.js 14.28 has it, and 14.27 must
-      // keep working.
-      const seed = cfg.fileTypes?.length ? { file_types: [...cfg.fileTypes] } : {};
-      const upload = new FileUploadBuilder(seed as never).setCustomId(name).setRequired(def.required);
+      const upload = new FileUploadBuilder().setCustomId(name).setRequired(def.required);
+      if (cfg.fileTypes?.length) upload.setFileTypes(...(cfg.fileTypes as readonly FileType[]));
       if (cfg.minValues !== undefined) upload.setMinValues(cfg.minValues);
       if (cfg.maxValues !== undefined) upload.setMaxValues(cfg.maxValues);
       label.setFileUploadComponent(upload);
@@ -308,6 +315,12 @@ function attach(label: LabelBuilder, name: string, def: FieldDef, cfg: FieldConf
       const box = new CheckboxBuilder().setCustomId(name);
       if (cfg.default) box.setDefault(true);
       label.setCheckboxComponent(box);
+      return;
+    }
+    case "color": {
+      const picker = new ColorPickerBuilder().setCustomId(name).setRequired(def.required);
+      if (typeof cfg.default === "number") picker.setDefaultColor(cfg.default);
+      label.setColorPickerComponent(picker);
       return;
     }
     case "text":
@@ -344,6 +357,7 @@ function emptyValue(kind: FieldDef["kind"]): unknown {
     case "checkbox":
       return false;
     case "radio":
+    case "color":
       return undefined;
     case "mentionables":
       return { users: new Collection(), members: new Collection(), roles: new Collection() };
@@ -400,6 +414,8 @@ function readOne(name: string, def: FieldDef, submitted: ModalSubmitFields): unk
       return [...submitted.getCheckboxGroup(name)];
     case "checkbox":
       return submitted.getCheckbox(name);
+    case "color":
+      return submitted.getField(name, ComponentType.ColorPicker).value ?? undefined;
     case "text":
       return undefined;
   }

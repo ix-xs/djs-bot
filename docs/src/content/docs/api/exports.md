@@ -191,6 +191,18 @@ See [Buttons](/components/buttons/).
 | [`InferParams`](/reference/infer-params/) | Type | Infers the typed `ctx.params` object from a `ParamMap`. |
 | [`ParamMap`](/reference/param-map/) | Type | A map of param name → codec, as passed to `defineButton`. |
 
+## Overflow menus
+
+See [Overflow menus](/components/overflow-menus/).
+
+| Export | Kind | What it is for |
+| --- | --- | --- |
+| [`defineMenuItem()`](/reference/define-menu-item/) | Function | Defines an action of an overflow menu (the "..." button). |
+| [`MenuItemContext`](/reference/menu-item-context/) | Interface | Context passed to the handler of an overflow menu item. |
+| [`MenuItemDefinition`](/reference/menu-item-definition/) | Interface | A defined overflow menu item. |
+| [`MenuItemInput`](/reference/menu-item-input/) | Interface | Input accepted by `defineMenuItem`. |
+| [`MenuItemVisualOptions`](/reference/menu-item-visual-options/) | Interface | Visual configuration for a built menu item. |
+
 ## Select menus
 
 See [Select menus](/components/select-menus/).
@@ -244,9 +256,13 @@ See [Components V2](/components/components-v2/).
 | Export | Kind | What it is for |
 | --- | --- | --- |
 | [`ui`](/reference/ui/) | Object | Terse component factories. |
+| [`CollapsibleItemOptions`](/reference/collapsible-item-options/) | Interface | One item of a `ui.collapsible`: a header that opens and closes its content. |
 | [`ContainerOptions`](/reference/container-options/) | Interface | Appearance options for a `ui.container`. |
+| [`MenuGroupOptions`](/reference/menu-group-options/) | Interface | A labelled group of items in a `ui.menu`. |
 | [`PollOptions`](/reference/poll-options/) | Interface | Options for `ui.poll`. |
-| [`ContainerChild`](/reference/container-child/) | Type | A display component that can live inside a `ui.container`: a text block, separator, section, media gallery, file, or an action row of buttons/selects. |
+| [`ThumbnailOptions`](/reference/thumbnail-options/) | Interface | Options for `ui.thumbnail`. |
+| [`CollapsibleChild`](/reference/collapsible-child/) | Type | What can be shown inside an item of a `ui.collapsible`: a text block, separator, section, media gallery, file, or an action row. |
+| [`ContainerChild`](/reference/container-child/) | Type | What can live inside a `ui.container`: the same components, and collapsibles. |
 
 ## Pagination and confirmation
 
@@ -400,6 +416,7 @@ See [Internationalisation](/data/i18n/).
 | [`I18n`](/reference/i18n/) | Interface | A translator produced by `createI18n`. |
 | [`I18nOptions`](/reference/i18n-options/) | Interface | Options for `createI18n`. |
 | [`Messages`](/reference/messages/) | Interface | A (possibly nested) tree of translation strings. |
+| [`PluralForms`](/reference/plural-forms/) | Interface | The forms of a message that depends on `count`, named as in `Intl.PluralRules`. |
 
 ## Feature flags
 
@@ -420,7 +437,7 @@ See [Audit trail](/data/audit/).
 | Export | Kind | What it is for |
 | --- | --- | --- |
 | [`createAuditLog()`](/reference/create-audit-log/) | Function | Creates an `AuditLog`. |
-| [`loggerAuditSink()`](/reference/logger-audit-sink/) | Function | A sink that writes each entry to the structured logger. |
+| [`loggerAuditSink()`](/reference/logger-audit-sink/) | Function | A sink that writes each entry to the structured logger: the one you pass, or the logger of the bot when the sink is in `defineBot({ audit })`, with its level and its format. |
 | [`memoryAuditSink()`](/reference/memory-audit-sink/) | Function | An in-memory sink (bounded ring buffer). |
 | [`storeAuditSink()`](/reference/store-audit-sink/) | Function | A sink that persists entries in a `KVStore` (one key per entry). |
 | [`AuditEntry`](/reference/audit-entry/) | Interface | A single audit record. |

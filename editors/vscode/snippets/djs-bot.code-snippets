@@ -67,6 +67,23 @@
       "});"
     ]
   },
+  "djs-bot: overflow menu item": {
+    "scope": "typescript,javascript",
+    "prefix": "dmenuitem",
+    "description": "A djs-bot overflow menu item with typed customId params, for ui.menu()",
+    "body": [
+      "import { defineMenuItem, p } from \"@ix-xs/djs-bot\";",
+      "",
+      "export const ${1:MyItem} = defineMenuItem({",
+      "\tid: \"${2:feature:action}\",",
+      "\tparams: { ${3:id}: p.string },",
+      "\tlabel: \"${4:Archive}\",",
+      "\trun: async (ctx) => {",
+      "\t\tawait ctx.reply.success(`${5:Archived} ${ctx.params.${3:id}}`);$0",
+      "\t},",
+      "});"
+    ]
+  },
   "djs-bot: select menu": {
     "scope": "typescript,javascript",
     "prefix": "dselect",

@@ -127,8 +127,8 @@ storeAuditSink(store, { namespace: "audit", ttl: "90d" })
 
 `loggerAuditSink()` journalise chaque entrée au niveau `info`, avec le message
 `audit: <action>` et l'entrée dans le champ `audit`. Il accepte un
-[logger](/production/logging/) facultatif et en crée un sinon, ce qui permet de
-l'écrire directement dans la configuration.
+[logger](/production/logging/) facultatif et écrit sinon dans celui du bot, avec
+son niveau et son format.
 
 Tout objet ayant une fonction `record`, et éventuellement une fonction
 `query`, est une destination :

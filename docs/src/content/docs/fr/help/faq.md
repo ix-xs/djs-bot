@@ -30,7 +30,7 @@ Déplacez une commande à la fois. Rien ne vous oblige à tout réécrire d'un c
 ### Que faut-il installer ?
 
 Node **22.23.4 ou ultérieure sur Node 22, 24.22.1 ou ultérieure sur Node 24, ou 26.12.1 ou ultérieure**, plus
-`@ix-xs/djs-bot` et `discord.js` **14.27 ou plus récent**. `tsx` est facultatif :
+`@ix-xs/djs-bot` et `discord.js` **14.29 ou plus récent**. `tsx` est facultatif :
 il permet à `dev` et `start` d'exécuter du TypeScript sans étape de compilation.
 
 Node 23 et 25 ne sont pas pris en charge, ni rien d'antérieur à 22. Les versions
@@ -51,7 +51,7 @@ la CLI, mais vous perdez la sécurité à la compilation.
 | | Globale | De serveur |
 | --- | --- | --- |
 | Où | Tous les serveurs où se trouve le bot | Uniquement les serveurs listés |
-| Propagation | Jusqu'à une heure | Instantanée |
+| Propagation | Une fois que chaque client Discord a rafraîchi sa copie | Instantanée |
 | Se déclare avec | rien (par défaut) | `guilds: ["id"]` |
 
 Utilisez des commandes de serveur pour les outils d'administration et pour le

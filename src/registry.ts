@@ -17,6 +17,7 @@ import type {
   EventDefinition,
   FeatureDefinition,
   JobDefinition,
+  MenuItemDefinition,
   MessageCommandDefinition,
   ModalDefinition,
   PluginDefinition,
@@ -38,6 +39,8 @@ export class Registry {
   public readonly messageCommands = new Map<string, MessageCommandDefinition>();
   /** Buttons by routing key. */
   public readonly buttons = new Map<string, ButtonDefinition>();
+  /** Overflow menu items by routing key. */
+  public readonly menuItems = new Map<string, MenuItemDefinition>();
   /** Select menus (string & native) by routing key. */
   public readonly selectMenus = new Map<string, SelectRoutable>();
   /** Modals by routing key. */
@@ -80,6 +83,9 @@ export class Registry {
         break;
       case "button":
         this.addComponent(this.buttons, item.id, item, "button");
+        break;
+      case "menuItem":
+        this.addComponent(this.menuItems, item.id, item, "menu item");
         break;
       case "select":
         this.addComponent(this.selectMenus, item.id, item, "select menu");
@@ -146,6 +152,7 @@ export class Registry {
     feature.events.forEach((e) => this.add(e));
     feature.triggers.forEach((t) => this.add(t));
     feature.buttons.forEach((b) => this.add(b));
+    feature.menuItems.forEach((item) => this.add(item));
     feature.selectMenus.forEach((sm) => this.add(sm));
     feature.modals.forEach((m) => this.add(m));
     feature.jobs.forEach((j) => this.add(j));
@@ -158,6 +165,7 @@ export class Registry {
     userCommands: number;
     messageCommands: number;
     buttons: number;
+    menuItems: number;
     selectMenus: number;
     modals: number;
     events: number;
@@ -172,6 +180,7 @@ export class Registry {
       userCommands: this.userCommands.size,
       messageCommands: this.messageCommands.size,
       buttons: this.buttons.size,
+      menuItems: this.menuItems.size,
       selectMenus: this.selectMenus.size,
       modals: this.modals.size,
       events: this.events.length,

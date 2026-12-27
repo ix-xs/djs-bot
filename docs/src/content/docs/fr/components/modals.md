@@ -64,6 +64,7 @@ facultative.
 | `field.radio(config)` | Des boutons radio, un choix parmi 2-10 | `string`, ou `string \| undefined` quand il est facultatif |
 | `field.checkboxes(config)` | Des cases à cocher, plusieurs choix parmi 1-10 | `string[]` |
 | `field.checkbox(config)` | Une seule case à cocher | `boolean` |
+| `field.color(config)` | Un sélecteur de couleur | `number` comme `0x5865f2`, ou `number \| undefined` quand il est facultatif |
 | `field.text(content)` | Un bloc de markdown entre les champs | absent |
 
 ```ts title="features/report/report.modal.ts"
@@ -152,9 +153,10 @@ export const ApplyModal = defineModal({
 - **Aucun `null` à vérifier.** Un champ de texte laissé vide vaut `""`. Les
   sélecteurs et les envois de fichiers donnent toujours une collection, vide si
   rien n'a été choisi. `select` et `checkboxes` donnent un tableau, éventuellement
-  vide. Seul un `radio` facultatif peut valoir `undefined`.
-- **`required` détermine le type d'un groupe radio.** Avec `required: true`, la
-  valeur est un `string`, sinon `string | undefined`.
+  vide. Seul un `radio` ou un `color` facultatif peut valoir `undefined`.
+- **`required` détermine le type d'un groupe radio et d'une couleur.** Avec
+  `required: true`, la valeur est un `string` ou un `number`, sinon elle peut
+  aussi être `undefined`. Le noir vaut `0` : comparez une couleur à `undefined`.
 - **`field.mentionables` sépare ses choix** : `{ users, members, roles }`, trois
   collections. `members` contient les mêmes utilisateurs en tant que membres du
   serveur quand la modale a été ouverte dans un serveur.
@@ -285,6 +287,7 @@ champ.
 | Options | 1-25 pour `select`, 2-10 pour `radio`, 1-10 pour `checkboxes` |
 | Libellé, valeur et description d'une option | 100 caractères chacun |
 | `minValues`, `maxValues` | 0-25 et 1-25, ou 0-10 et 1-10 pour `files`, et `minValues` ne dépasse pas `maxValues` |
+| `default` d'un `color` | Un nombre entier de `0` à `0xffffff` |
 | `fileTypes` | 10 entrées, chacune `"image"`, `"video"`, `"audio"` ou une extension de lettres et de chiffres comme `".pdf"` |
 
 Les autres erreurs sont celles de tous les composants : un `id` invalide est
@@ -294,7 +297,7 @@ caractères est [`DJSBOT_E020`](/api/errors/#djsbot_e020), levée à l'ouverture
 la modale.
 
 :::note
-Ces composants demandent discord.js 14.27 ou plus récent.
+Ces composants demandent discord.js 14.27 ou plus récent, et `field.color` la 14.29.
 :::
 
 ## Voir aussi

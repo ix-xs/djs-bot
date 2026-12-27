@@ -7,7 +7,7 @@ description: "What changes from one minor version to the next. The old names kee
 | --- | --- |
 | Old names | Keep working, print one `DeprecationWarning` each with its code, removed in 2.0 |
 | Node.js | Unchanged since 1.4: 22.23.4, 24.22.1, 26.12.1 or later |
-| discord.js | 14.27 or later on 14 |
+| discord.js | 14.29 or later on 14 since 1.8 (14.27 before) |
 | node-comfort | 3.1 or later since 1.7 (3.0 before), installed with the package |
 
 ```bash
@@ -34,6 +34,26 @@ process.on("warning", (warning) => {
 ```
 
 A warning only appears for code that runs. To find every use, search the code for the names below.
+
+## Version 1.8
+
+discord.js 14.29 brings overflow menus, collapsible content and the color picker. No name is deprecated.
+
+```bash
+npm install @ix-xs/djs-bot@latest discord.js@latest
+```
+
+| Behaviour | 1.7 | 1.8 |
+| --- | --- | --- |
+| `ctx.reply` after `defer: "update"` or `ctx.update.defer()` | Replaced the source message | Sends a new message. To edit the source message, use `ctx.update` |
+| `ctx.update.disable()` on a Components V2 message | Not supported | Disables everything clickable, at any depth |
+| `bot.shutdown()` | Waited for the jobs | Waits for the running handlers too, and takes no new interaction |
+| `bot.start()` when Discord refuses the connection | A second call did nothing | Can be called again. A missing privileged intent raises `DJSBOT_E070` |
+| Poll votes, bulk deletions and member updates on objects that are not cached | The event never fired | The event fires. The object may be partial: check `.partial` |
+| `isHiddenChannel` | Also matched the name `___hidden___` | Reads the flag only |
+| Plurals in `i18n` | `one` for `1` only | The rules of each language: `0` is singular in French |
+| `loggerAuditSink()` without a logger | Created its own | Writes to the logger of the bot |
+| `generate command tickets/open` | Created `tickets-open/tickets-open.command.ts` | Creates `tickets/open.command.ts` |
 
 ## Version 1.7
 

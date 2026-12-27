@@ -8,8 +8,8 @@ editor: hover a name, or ask for completions inside a `define*()` call.
 
 ## Start
 
-- [Quick start](https://ix-xs.github.io/djs-bot/quick-start/)
-- [Tutorial](https://ix-xs.github.io/djs-bot/tutorial/what-you-need/)
+- [Installation](https://ix-xs.github.io/djs-bot/)
+- [Upgrading](https://ix-xs.github.io/djs-bot/help/upgrading/)
 
 ## Basics
 
@@ -32,6 +32,7 @@ editor: hover a name, or ask for completions inside a `define*()` call.
 ## Components
 
 - [Buttons](https://ix-xs.github.io/djs-bot/components/buttons/)
+- [Overflow menus](https://ix-xs.github.io/djs-bot/components/overflow-menus/)
 - [Select menus](https://ix-xs.github.io/djs-bot/components/select-menus/)
 - [Modals](https://ix-xs.github.io/djs-bot/components/modals/)
 - [Components V2](https://ix-xs.github.io/djs-bot/components/components-v2/)
@@ -66,6 +67,7 @@ editor: hover a name, or ask for completions inside a `define*()` call.
 ## Production
 
 - [Deploying commands](https://ix-xs.github.io/djs-bot/production/deploying/)
+- [Hosting](https://ix-xs.github.io/djs-bot/production/hosting/)
 - [Sharding](https://ix-xs.github.io/djs-bot/production/sharding/)
 - [Health and metrics](https://ix-xs.github.io/djs-bot/production/health/)
 - [Resilience](https://ix-xs.github.io/djs-bot/production/resilience/)
@@ -73,16 +75,9 @@ editor: hover a name, or ask for completions inside a `define*()` call.
 - [Presence](https://ix-xs.github.io/djs-bot/production/presence/)
 - [Testing](https://ix-xs.github.io/djs-bot/production/testing/)
 
-## Recipes
-
-- [Moderation](https://ix-xs.github.io/djs-bot/recipes/moderation/)
-- [Ticket system](https://ix-xs.github.io/djs-bot/recipes/ticket-system/)
-- [Role menu](https://ix-xs.github.io/djs-bot/recipes/role-menu/)
-- [Levelling](https://ix-xs.github.io/djs-bot/recipes/levelling/)
-- [Hosting](https://ix-xs.github.io/djs-bot/recipes/hosting/)
-
 ## Reference
 
+- [API reference](https://ix-xs.github.io/djs-bot/reference/)
 - [All exports](https://ix-xs.github.io/djs-bot/api/exports/)
 - [Errors](https://ix-xs.github.io/djs-bot/api/errors/)
 - [CLI](https://ix-xs.github.io/djs-bot/api/cli/)

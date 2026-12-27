@@ -7,6 +7,7 @@
  *
  * @module bot
  */
+import { AsyncLocalStorage } from "node:async_hooks";
 import {
   Client,
   Events,
@@ -19,6 +20,7 @@ import {
   type ChatInputCommandInteraction,
   type ClientEvents,
   type Interaction,
+  type MenuActionItemInteraction,
   type Message,
   type MessageContextMenuCommandInteraction,
   type ModalSubmitInteraction,
@@ -47,6 +49,7 @@ import { BotError } from "./errors.js";
 import { customIdKey, decodeCustomId } from "./customId.js";
 import {
   createResponder,
+  isMenuItem,
   readAutocompleteOptions,
   resolveDefer,
   toAutocompleteChoices,
@@ -56,7 +59,7 @@ import {
 } from "./context.js";
 import { envVar, type BotConfig, type FeatureSource } from "./config.js";
 import { createI18n, type I18n } from "./i18n.js";
-import { createAuditLog, type AuditLog } from "./audit.js";
+import { createAuditLog, useBotLogger, type AuditLog } from "./audit.js";
 import { createFeatureFlags } from "./flags.js";
 import { startHealthServer } from "./health.js";
 import { upgradeStore, type KVStore } from "./store.js";
@@ -106,6 +109,8 @@ export interface BotDescription {
   messageCommands: string[];
   /** Button routing ids. */
   buttons: string[];
+  /** Overflow menu item routing ids. */
+  menuItems: string[];
   /** Select menu routing ids. */
   selectMenus: string[];
   /** Modal routing ids. */
@@ -139,7 +144,7 @@ export interface BotStats {
   interactions: number;
   /** Slash and context-menu commands routed to a handler. */
   commands: number;
-  /** Button and select-menu interactions routed to a handler. */
+  /** Button, menu item and select-menu interactions routed to a handler. */
   components: number;
   /** Modal submissions routed to a handler. */
   modals: number;
@@ -169,6 +174,9 @@ const BOT_BRAND: unique symbol = Symbol.for("djsbot.bot") as never;
  * services still get their turn after a slow job.
  */
 const SHUTDOWN_DEADLINE = "30s";
+
+/** How long a shutdown waits for the handlers that are still running: as long as for running jobs. */
+const DRAIN_TIMEOUT_MS = 10_000;
 
 /** The authors a trigger does not answer again yet. */
 type TriggerCooldown = comfort.cache.Cache<string, true>;
@@ -203,6 +211,14 @@ export class Bot {
   private computed?: ComputedIntents;
   private loaded = false;
   private loading?: Promise<void>;
+  private starting?: Promise<void>;
+  private stopping?: Promise<void>;
+  /** Set once the shutdown has begun: nothing new is routed. */
+  private draining = false;
+  /** The interaction and trigger handlers that are running, each under a key of its own. */
+  private readonly inFlight = new Map<object, Promise<void>>();
+  /** The key of the handler the current code runs in. */
+  private readonly running = new AsyncLocalStorage<object>();
   private presenceRotation?: { stop: () => void };
   private i18n?: I18n;
   private auditLog?: AuditLog;
@@ -310,6 +326,8 @@ export class Bot {
     }
     if (this.config.i18n) this.i18n = createI18n(this.config.i18n);
     if (this.config.audit) {
+      const { sink, sinks = [] } = this.config.audit;
+      for (const target of sink ? [sink, ...sinks] : sinks) useBotLogger(target, this.logger);
       this.auditLog = createAuditLog(this.config.audit);
       this.container.registerValue("audit", this.auditLog);
     }
@@ -437,12 +455,23 @@ export class Bot {
 
   /**
    * Loads (if needed), connects to Discord, wires the router, starts jobs and
-   * installs graceful shutdown. Safe to call once; further calls are no-ops.
+   * installs graceful shutdown. Further calls are no-ops while the bot runs.
+   *
+   * When the connection is refused (a wrong token, an intent that is not
+   * enabled), it rejects and leaves nothing behind, so it can be called again.
    *
    * When run under the CLI in introspection mode (`DJSBOT_CLI=introspect`) it
    * only loads and returns without connecting.
    */
-  public async start(): Promise<void> {
+  public start(): Promise<void> {
+    // Share one attempt between concurrent callers.
+    this.starting ??= this.doStart().finally(() => {
+      this.starting = undefined;
+    });
+    return this.starting;
+  }
+
+  private async doStart(): Promise<void> {
     if (this._client) return;
     await this.load();
 
@@ -471,16 +500,67 @@ export class Bot {
       presence: this.config.presence ?? extra.presence,
     }) as Client<true>;
     this._client = client;
+    this.draining = false;
+    this.stopping = undefined;
 
     this.attachEvents(client);
     this.attachTriggers(client);
-    client.on(Events.InteractionCreate, (interaction) => void this.handleInteraction(interaction));
+    client.on(Events.InteractionCreate, (interaction) => {
+      if (!this.draining) this.track(() => this.handleInteraction(interaction));
+    });
     client.once(Events.ClientReady, (ready) => {
       void this.onReady(ready).catch((error) => this.report(error, "Startup hook failed"));
     });
 
     this.installSignals();
-    await client.login(token);
+    try {
+      await client.login(token);
+    } catch (error) {
+      // Not connected: give the process its own signals and errors back, so
+      // that the rejection ends it as any other would.
+      this.releaseSignals();
+      this._client = undefined;
+      await comfort.async.to(() => client.destroy());
+      if (error instanceof Error && /disallowed intents/i.test(error.message)) {
+        throw new BotError("DJSBOT_E070", { detail: `Discord refused ${computed.privileged.join(", ")}`, cause: error });
+      }
+      throw error;
+    }
+  }
+
+  /** Runs a handler, which never rejects, and keeps it in sight for {@link shutdown} to wait for it. */
+  private track(handler: () => Promise<void>): void {
+    const key = {};
+    const promise = this.running.run(key, handler);
+    this.inFlight.set(key, promise);
+    void promise.finally(() => this.inFlight.delete(key));
+  }
+
+  /**
+   * Waits for the running handlers, within {@link DRAIN_TIMEOUT_MS}. The one
+   * that asked for the shutdown (a `/stop` command) is left out: it is waiting
+   * for this very method.
+   */
+  private async drain(): Promise<void> {
+    const caller = this.running.getStore();
+    const others = [...this.inFlight].filter(([key]) => key !== caller).map(([, promise]) => promise);
+    if (others.length === 0) return;
+    const finished = Promise.all(others).then(() => true);
+    let timer: NodeJS.Timeout | undefined;
+    const late = new Promise<false>((resolve) => {
+      timer = setTimeout(() => resolve(false), DRAIN_TIMEOUT_MS);
+    });
+    if (!(await Promise.race([finished, late]))) {
+      this.logger.warn({ running: this.inFlight.size }, "Some handlers were still running and are not waited for any longer");
+    }
+    clearTimeout(timer);
+  }
+
+  private releaseSignals(): void {
+    this.offShutdown?.();
+    this.offShutdown = undefined;
+    this.signals?.dispose();
+    this.signals = undefined;
   }
 
   /**
@@ -536,7 +616,7 @@ export class Bot {
     }
 
     client.on(Events.MessageCreate, (message) => {
-      void this.handleTriggers(message, triggers, cooldowns);
+      if (!this.draining) this.track(() => this.handleTriggers(message, triggers, cooldowns));
     });
   }
 
@@ -613,7 +693,7 @@ export class Bot {
     this.healthServer = startHealthServer(() => {
       const { uptimeMs, ...metrics } = this.stats();
       return {
-        ready: client.isReady(),
+        ready: client.isReady() && !this.draining,
         uptimeMs,
         metrics: {
           ...metrics,
@@ -812,14 +892,24 @@ export class Bot {
   }
 
   /**
-   * Gracefully stops everything: waits for running jobs, runs the shutdown
-   * hooks, tears down plugins, disposes services, closes the store and
-   * disconnects. Safe to call more than once.
+   * Gracefully stops everything: takes no new interaction, waits for the
+   * running handlers and jobs (10 seconds at most), runs the shutdown hooks,
+   * tears down plugins, disposes services, closes the store and disconnects.
+   * Safe to call more than once: it only happens once.
    */
-  public async shutdown(): Promise<void> {
+  public shutdown(): Promise<void> {
+    this.stopping ??= this.doShutdown().catch((error: unknown) => {
+      this.stopping = undefined;
+      throw error;
+    });
+    return this.stopping;
+  }
+
+  private async doShutdown(): Promise<void> {
+    this.draining = true;
     const scheduler = this.scheduler;
     this.scheduler = undefined;
-    await scheduler?.stop();
+    await Promise.all([scheduler?.stop(), this.drain()]);
 
     this.presenceRotation?.stop();
     this.presenceRotation = undefined;
@@ -855,10 +945,7 @@ export class Bot {
       await this._client.destroy();
       this._client = undefined;
     }
-    this.offShutdown?.();
-    this.offShutdown = undefined;
-    this.signals?.dispose();
-    this.signals = undefined;
+    this.releaseSignals();
     this.logger.info({}, "Shutdown complete");
   }
 
@@ -875,6 +962,7 @@ export class Bot {
       userCommands: [...this.registry.userCommands.keys()],
       messageCommands: [...this.registry.messageCommands.keys()],
       buttons: [...this.registry.buttons.keys()],
+      menuItems: [...this.registry.menuItems.keys()],
       selectMenus: [...this.registry.selectMenus.keys()],
       modals: [...this.registry.modals.keys()],
       events: this.registry.events.map((e) => e.event),
@@ -907,6 +995,7 @@ export class Bot {
       else if (interaction.isMessageContextMenuCommand()) await this.routeMessageCommand(interaction, correlationId);
       else if (interaction.isButton()) await this.routeButton(interaction, correlationId);
       else if (interaction.isAnySelectMenu()) await this.routeSelect(interaction, correlationId);
+      else if (isMenuItem(interaction)) await this.routeMenuItem(interaction, correlationId);
       else if (interaction.isModalSubmit()) await this.routeModal(interaction, correlationId);
     } catch (error) {
       this.counters.errors++;
@@ -1133,6 +1222,27 @@ export class Bot {
     });
   }
 
+  private async routeMenuItem(interaction: MenuActionItemInteraction, cid: string): Promise<void> {
+    const item = this.registry.menuItems.get(customIdKey(interaction.customId));
+    if (!item) {
+      // May belong to a self-managed collector - leave it for that collector.
+      this.logger.debug({ customId: interaction.customId, correlationId: cid }, "unrouted menu item left for any active collector");
+      return;
+    }
+    this.counters.components++;
+    const { base, responder } = this.open(interaction, cid);
+    const params = await this.decodeParams(interaction.customId, item.params, base);
+    if (!params) return;
+    const ctx = { ...base, params, update: responder.update!, showModal: responder.showModal };
+    await this.dispatch({
+      ctx,
+      responder,
+      guards: item.guards,
+      defer: item.defer,
+      handler: () => item.run(ctx as never),
+    });
+  }
+
   private async routeSelect(interaction: AnySelectMenuInteraction, cid: string): Promise<void> {
     const menu = this.registry.selectMenus.get(customIdKey(interaction.customId));
     if (!menu) {
@@ -1198,14 +1308,6 @@ export class Bot {
   }
 
   /**
-   * Runs one handler inside the error boundary: automatic deferral, middleware,
-   * guards, the handler itself, then the after hooks.
-   *
-   * Middleware wraps the guards as well as the handler, so a plugin can stop an
-   * interaction before any guard runs (maintenance mode) and time the whole
-   * thing (logging, metrics).
-   */
-  /**
    * Decodes the params a component carries in its customId. A payload that
    * cannot be decoded (`DJSBOT_E021`) is treated like a failing handler: the
    * user is told, and the error hooks run. Returns `undefined` in that case.
@@ -1223,6 +1325,14 @@ export class Bot {
     }
   }
 
+  /**
+   * Runs one handler inside the error boundary: automatic deferral, middleware,
+   * guards, the handler itself, then the after hooks.
+   *
+   * Middleware wraps the guards as well as the handler, so a plugin can stop an
+   * interaction before any guard runs (maintenance mode) and time the whole
+   * thing (logging, metrics).
+   */
   private async dispatch({ ctx, responder, guards, defer, handler }: Dispatch): Promise<void> {
     const started = performance.now();
     const deferral = resolveDefer(defer ?? this.config.defaults?.defer);

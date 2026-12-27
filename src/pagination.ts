@@ -21,10 +21,11 @@ import {
   type InteractionEditReplyOptions,
   type InteractionReplyOptions,
   type Message,
+  type MessageFlagsResolvable,
   type InteractionUpdateOptions,
 } from "discord.js";
 import comfort from "@ix-xs/node-comfort";
-import type { BaseContext } from "./context.js";
+import { SEND, flagBits, type BaseContext } from "./context.js";
 import { messageFor } from "./messages.js";
 import { durationMs } from "./duration.js";
 
@@ -39,7 +40,7 @@ export type Page = EmbedBuilder | PagePayload;
 /** A full-payload page (see {@link Page}). */
 export type PagePayload = Pick<BaseMessageOptions, "content" | "embeds" | "components" | "files"> & {
   /** Message flags, e.g. `MessageFlags.IsComponentsV2` for a Components V2 page. */
-  flags?: number;
+  flags?: MessageFlagsResolvable;
 };
 
 /** Options for {@link paginate}. */
@@ -85,12 +86,12 @@ function navRow(nonce: string, page: number, total: number, opts: PaginateOption
  */
 export function toPayload(page: Page, nav: ActionRowBuilder<ButtonBuilder> | null, extraFlags: number): InteractionReplyOptions {
   const payload: InteractionReplyOptions =
-    page instanceof EmbedBuilder ? { embeds: [page] } : { ...(page as PagePayload) };
+    page instanceof EmbedBuilder ? { embeds: [page] } : { ...(page as InteractionReplyOptions) };
 
   const existing = (payload.components ?? []) as unknown[];
   payload.components = (nav ? [...existing, nav] : existing) as InteractionReplyOptions["components"];
 
-  const pageFlags = (page instanceof EmbedBuilder ? 0 : (page.flags ?? 0)) | extraFlags;
+  const pageFlags = (page instanceof EmbedBuilder ? 0 : flagBits(page.flags)) | extraFlags;
   if (pageFlags) payload.flags = pageFlags as InteractionReplyOptions["flags"];
   return payload;
 }
@@ -101,6 +102,9 @@ export function toPayload(page: Page, nav: ActionRowBuilder<ButtonBuilder> | nul
  * to listen on that follow-up, not on the first reply.
  */
 async function send(ctx: BaseContext, payload: InteractionReplyOptions): Promise<Message> {
+  const direct = (ctx.reply as { [SEND]?: (options: InteractionReplyOptions) => Promise<Message> })[SEND];
+  if (direct) return direct(payload);
+  // A hand-built context.
   if (ctx.interaction.replied) return ctx.interaction.followUp(payload);
   await ctx.reply(payload);
   return ctx.interaction.fetchReply();
@@ -148,15 +152,25 @@ export async function paginate(ctx: BaseContext, options: PaginateOptions): Prom
     else if (action === "prev") page = Math.max(0, page - 1);
     else if (action === "next") page = Math.min(total - 1, page + 1);
     else if (action === "last") page = total - 1;
-    // No ephemeral flag on update - the message's flags are already established.
-    await i.update(toPayload(await getPage(page), navRow(nonce, page, total, options), 0) as InteractionUpdateOptions);
+    try {
+      // No ephemeral flag on update - the message's flags are already established.
+      await i.update(toPayload(await getPage(page), navRow(nonce, page, total, options), 0) as InteractionUpdateOptions);
+    } catch (error) {
+      // Nobody awaits this listener: a page that cannot be built or sent must
+      // not surface as an unhandled rejection.
+      ctx.logger.error({ err: error, page }, "paginate() could not show a page");
+    }
   });
 
   collector.on("end", async () => {
     const disabled = navRow(nonce, page, total, options);
     for (const b of disabled.components) b.setDisabled(true);
-    const payload = toPayload(await getPage(page), disabled, 0) as InteractionEditReplyOptions;
-    await ctx.interaction.editReply({ ...payload, message }).catch(() => undefined);
+    try {
+      const payload = toPayload(await getPage(page), disabled, 0) as InteractionEditReplyOptions;
+      await ctx.interaction.editReply({ ...payload, message });
+    } catch {
+      /* the message, or the interaction, is gone */
+    }
   });
 }
 
@@ -194,18 +208,16 @@ export async function confirm(ctx: BaseContext, options: ConfirmOptions = {}): P
   if (options.embed) payload.embeds = [options.embed];
   if (options.ephemeral !== false) payload.flags = MessageFlags.Ephemeral;
   const message = await send(ctx, payload);
-  try {
-    const picked = await message.awaitMessageComponent({
+  const picked = await message
+    .awaitMessageComponent({
       componentType: ComponentType.Button,
       time: durationMs(options.timeout, 60_000),
       filter: (i) => i.customId.startsWith(`${nonce}:`) && i.user.id === ctx.user.id,
-    });
-    for (const b of row.components) b.setDisabled(true);
-    await picked.update({ components: [row] });
-    return picked.customId.endsWith(":y");
-  } catch {
-    for (const b of row.components) b.setDisabled(true);
-    await ctx.interaction.editReply({ components: [row], message }).catch(() => undefined);
-    return false;
-  }
+    })
+    .catch(() => undefined); // nobody clicked in time, or the message is gone
+  for (const b of row.components) b.setDisabled(true);
+  // Greying the buttons out is cosmetic: when it fails, the answer still counts.
+  const settle = picked ? picked.update({ components: [row] }) : ctx.interaction.editReply({ components: [row], message });
+  await settle.catch(() => undefined);
+  return picked?.customId.endsWith(":y") ?? false;
 }

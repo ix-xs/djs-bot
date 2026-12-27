@@ -58,6 +58,7 @@ export const PAGES = {
 const BY_NAME = [
   [/^(subcommand|Subcommand)/, ["Subcommands", "/commands/subcommands/"]],
   [/(UserCommand|MessageCommand|InstallContext|InteractionContext)/, ["Context menus", "/commands/context-menus/"]],
+  [/^(defineMenuItem|MenuItem)/, ["Overflow menus", "/components/overflow-menus/"]],
   [/^(defineButton|Button)/, ["Buttons", "/components/buttons/"]],
   [/Select/, ["Select menus", "/components/select-menus/"]],
   [/^(defineModal|Modal|field|Field|InferFields)/, ["Modals", "/components/modals/"]],

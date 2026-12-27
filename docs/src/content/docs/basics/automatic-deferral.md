@@ -55,14 +55,14 @@ export default defineCommand({
 | --- | --- |
 | `true` | Defer publicly, only if there is no answer after 2 s. |
 | `"ephemeral"` | The same, with an only-you loading state. |
-| `"update"` | For buttons and selects: acknowledge with no loading message, then use `ctx.update(...)`. |
+| `"update"` | For buttons, menu items and selects: acknowledge with no loading message, then use `ctx.update(...)`. |
 | `{ after: 0 }` | Defer immediately. |
 | `{ after: "1s", ephemeral: true }` | Choose the delay and the visibility. |
 | `false` | Never defer this one, even when a default is set. |
 
 `defer` is accepted by `defineCommand`, `subcommand`, `defineUserCommand`,
-`defineMessageCommand`, `defineButton`, every select menu definition and
-`defineModal`. A subcommand without its own `defer` uses the one of its parent
+`defineMessageCommand`, `defineButton`, `defineMenuItem`, every select menu
+definition and `defineModal`. A subcommand without its own `defer` uses the one of its parent
 command, then the default of the bot.
 
 :::caution[Visibility is fixed at deferral]
@@ -96,8 +96,10 @@ With a plain `true`, a slow component is deferred with a new loading reply, and
 on. Set `"update"` on the components that call `ctx.update`, also when
 `defaults.defer` is `true`.
 
-On anything that is not a button or a select menu, `"update"` behaves like
-`true`.
+After an `"update"` deferral, `ctx.reply` sends a new message: an error or a
+confirmation never replaces the source message.
+
+On a command or a modal, `"update"` behaves like `true`.
 
 ## Handlers that open a modal
 

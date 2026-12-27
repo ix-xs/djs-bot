@@ -105,16 +105,29 @@ export function storeAuditSink(
   };
 }
 
+/** The sinks that were given no logger, and take the bot's. */
+const wantsLogger = new WeakMap<AuditSink, (logger: Logger) => void>();
+
+/** Gives the logger of the bot to a {@link loggerAuditSink} created without one. */
+export function useBotLogger(sink: AuditSink, logger: Logger): void {
+  wantsLogger.get(sink)?.(logger);
+}
+
 /**
- * A sink that writes each entry to the structured logger. Pass your own logger,
- * or omit it to use a default one - so `loggerAuditSink()` just works in config.
+ * A sink that writes each entry to the structured logger: the one you pass, or
+ * the logger of the bot when the sink is in `defineBot({ audit })`, with its
+ * level and its format. Outside a bot, it falls back to a default logger.
  */
-export function loggerAuditSink(logger: Logger = createLogger()): AuditSink {
-  return {
+export function loggerAuditSink(logger?: Logger): AuditSink {
+  let target = logger;
+  const sink: AuditSink = {
     record(entry) {
-      logger.info({ audit: entry }, `audit: ${entry.action}`);
+      target ??= createLogger();
+      target.info({ audit: entry }, `audit: ${entry.action}`);
     },
   };
+  if (!logger) wantsLogger.set(sink, (given) => void (target = given));
+  return sink;
 }
 
 /** Options for {@link createAuditLog}. */

@@ -20,7 +20,7 @@ bot.start()
   ready                onReady hooks, jobs, presence rotation, health server, auto-deploy
   [running]            interactions, events, triggers, jobs
 SIGINT / SIGTERM
-  shutdown             jobs, hooks, plugins, services, store, client
+  shutdown             handlers and jobs, hooks, plugins, services, store, client
 ```
 
 Tout ce qui se passe dans `load` a lieu avant la connexion du bot. Une erreur de
@@ -85,7 +85,9 @@ Après le chargement, `start()` :
 5. Installe les gestionnaires de signaux et de plantages décrits plus bas.
 6. Se connecte.
 
-Appeler `start()` une seconde fois ne fait rien.
+Appeler `start()` une seconde fois ne fait rien. Quand Discord refuse la
+connexion, `start()` rejette et nettoie derrière lui : vous pouvez donc
+l'appeler à nouveau.
 
 Quand Discord signale que le client est prêt, le bot écrit `Ready` dans les
 journaux avec son tag, son nombre de serveurs et la version du framework, puis :
@@ -146,13 +148,16 @@ reste bloquée.
 
 Vous pouvez aussi appeler `shutdown()` vous-même. Appelé depuis votre propre
 code, il ne fait pas quitter le processus. Il peut être appelé plusieurs fois
-sans risque.
+sans risque : tous les appels suivent le même arrêt.
 
 Dans l'ordre :
 
-1. **Tâches.** Les minuteurs s'arrêtent, le `signal` de chaque tâche en cours est
-   interrompu, et le bot attend que ces tâches se terminent, 10 secondes au
-   maximum.
+1. **Gestionnaires et tâches.** Le bot n'accepte plus aucune interaction ni aucun
+   déclencheur, et le contrôle de santé indique qu'il n'est plus prêt. Les
+   minuteurs s'arrêtent et le `signal` de chaque tâche en cours est interrompu.
+   Le bot attend ensuite que les gestionnaires et les tâches en cours se
+   terminent, 10 secondes au maximum. Un gestionnaire qui appelle lui-même
+   `shutdown()` n'est pas attendu.
 2. **Minuteurs et serveurs.** La rotation de présence s'arrête et le serveur de
    contrôle de santé se ferme.
 3. **Hooks.** Les hooks `onShutdown` s'exécutent, dans l'ordre.
@@ -164,8 +169,8 @@ Dans l'ordre :
 
 Un hook, un `teardown` ou un `dispose` qui lève une erreur est consigné et les
 suivants s'exécutent quand même : un nettoyage qui échoue ne laisse donc pas le
-reste ouvert. Passé les 10 secondes, l'arrêt continue même si une tâche tourne
-encore. Ces 10 secondes font partie des 30 secondes qu'un signal accorde à
+reste ouvert. Passé les 10 secondes, l'arrêt continue même si quelque chose
+tourne encore. Ces 10 secondes font partie des 30 secondes qu'un signal accorde à
 l'ensemble de la séquence.
 
 ## Où s'exécute votre code
@@ -213,20 +218,20 @@ connexion du bot :
 | --- | --- | --- |
 | Découverte | [`DJSBOT_E060`](/api/errors/#djsbot_e060) | Un fichier ne s'importe pas, ou n'exporte aucune définition. |
 | Enregistrement | [`DJSBOT_E010`](/api/errors/#djsbot_e010) | Deux commandes portent le même nom. |
-| Enregistrement | [`DJSBOT_E011`](/api/errors/#djsbot_e011) | Deux boutons, menus de sélection ou modales partagent un identifiant. |
+| Enregistrement | [`DJSBOT_E011`](/api/errors/#djsbot_e011) | Deux boutons, actions de menu, menus de sélection ou modales partagent un identifiant. |
 | Validation | [`DJSBOT_E040`](/api/errors/#djsbot_e040) | Une fonctionnalité ou un plugin exige une capacité que rien ne fournit. |
 | Validation | [`DJSBOT_E041`](/api/errors/#djsbot_e041) | Un plugin est en conflit avec une capacité qui est fournie. |
 | Résolution des services | [`DJSBOT_E030`](/api/errors/#djsbot_e030) | Une dépendance de service est manquante, ou les dépendances forment un cycle. |
 | Connexion | [`DJSBOT_E001`](/api/errors/#djsbot_e001) | Pas de token. |
+| Connexion | [`DJSBOT_E070`](/api/errors/#djsbot_e070) | Un intent privilégié n'est pas activé dans le Developer Portal. |
 
 Limites à connaître :
 
-- Les tâches en cours disposent de 10 secondes pour se terminer pendant l'arrêt.
+- Les gestionnaires et les tâches en cours disposent de 10 secondes pour se
+  terminer pendant l'arrêt.
   Une tâche longue devrait surveiller `ctx.signal` et s'arrêter plus tôt.
 - Après un signal, l'arrêt complet dispose de 30 secondes. Au-delà, le processus
   quitte avec le code 1, quoi qu'il reste en cours.
-- L'arrêt attend les tâches, pas les gestionnaires d'interactions encore en
-  cours d'exécution.
 - `bot.client` lève une erreur tant que `start()` n'a pas créé le client.
 
 ## Voir aussi

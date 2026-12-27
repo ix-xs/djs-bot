@@ -30,8 +30,8 @@ export default defineFeature({
 
 Une feature est une liste de définitions que vous savez déjà écrire, plus un nom
 et un contrat. En plus de `commands`, `buttons` et `services`, elle accepte
-`userCommands`, `messageCommands`, `events`, `triggers`, `selectMenus`, `modals`,
-`jobs` et `plugins`. Enregistrer la feature enregistre tout ce qu'elle liste.
+`userCommands`, `messageCommands`, `events`, `triggers`, `menuItems`,
+`selectMenus`, `modals`, `jobs` et `plugins`. Enregistrer la feature enregistre tout ce qu'elle liste.
 
 ## Charger une feature
 

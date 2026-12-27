@@ -3,6 +3,71 @@
 All notable changes to `@ix-xs/djs-bot` are documented here. This project
 adheres to [Semantic Versioning](https://semver.org).
 
+## 1.8.0
+
+discord.js 14.29 and what Discord opened in December: overflow menus,
+collapsible content, the color picker and thumbnail sizes. The whole framework
+was reviewed again on the way, and several bugs are fixed. No name is
+deprecated.
+
+### Added
+
+- **Overflow menus.** `defineMenuItem()` defines an action like a button: an
+  `id`, typed `params`, `guards`, `defer`, and `run` with `ctx.update` and
+  `ctx.showModal`. `ui.menu()` groups the actions, `ui.linkItem()` opens a URL.
+  Files end in `.menuitem.ts`; `defineFeature({ menuItems })`,
+  `harness.menuItem()` and `djs-bot generate menuitem` know them.
+- **`ui.collapsible()`**: content the reader opens and closes.
+- **`field.color()`**: a color picker in a modal, read as a number.
+- **`ui.thumbnail(url, { size, spoiler, description })`**, and overflow menus as
+  the accessory of a `ui.section`.
+- The intent autopilot knows `voiceChannelStatusUpdate` and
+  `voiceChannelStartTimeUpdate`.
+- **Plural forms of every language** in `i18n`: `zero`, `two`, `few` and `many`
+  next to `one` and `other` (type `PluralForms`).
+- `djs-bot generate command tickets/open` creates the file in the folder named.
+
+### Changed
+
+- **discord.js 14.29 is required** (was 14.27).
+- **`ctx.reply` after an update deferral sends a new message**
+  (`defer: "update"`, `ctx.update.defer()`). It used to replace the message the
+  component is on, so an error erased the panel. `ctx.update` edits it.
+- **`bot.shutdown()` waits for the running handlers**, 10 seconds at most and
+  together with the jobs, before it closes the services and the store. It takes
+  no new interaction meanwhile, reports not ready to the health checks, and runs
+  only once however many times it is called.
+- **`i18n` plurals follow the language**: `0` is singular in French.
+- **`isHiddenChannel()` reads the flag only**, as Discord recommends: anyone may
+  name a channel `___hidden___`.
+- `loggerAuditSink()` without a logger writes to the logger of the bot.
+- A privileged intent that is not enabled makes `bot.start()` reject with
+  `DJSBOT_E070`, which names the intents. The code existed but was never raised.
+
+### Fixed
+
+- `ctx.update.disable()` works on a Components V2 message: containers,
+  sections, collapsibles, overflow menus and files.
+- `bot.start()` can be called again after Discord refused the connection, and
+  two calls at once connect once. It used to keep its signal handlers and do
+  nothing the second time.
+- Poll votes, bulk deletions and member updates reach your listeners when the
+  message or the member is not in the cache: the partials were missing.
+- `confirm()` and `paginate()` listen on their own message after an update
+  deferral. `confirm()` no longer answers "no" to a "yes" when greying out its
+  buttons fails, and a `paginate()` page that throws is logged instead of being
+  an unhandled rejection.
+- `flags` given by name, as an array or as a bitfield are kept by
+  `ctx.reply.ephemeral()` and `paginate()`.
+- `ui.row()` accepts components of different types, such as a button and an
+  overflow menu.
+- `commandToJSON()` has the exact return type of a slash command.
+
+### Dependencies
+
+- node-comfort 3.1.1. `ws`, `vite` and `semver` are updated past their security
+  advisories.
+
 ## 1.7.0
 
 node-comfort 3.1 takes over the rate limiter and the circuit breaker, which

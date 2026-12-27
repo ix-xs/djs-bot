@@ -65,7 +65,8 @@ semantic helpers look at the state and pick for you:
 | The interaction is | They call |
 | --- | --- |
 | not answered yet | `interaction.reply()` |
-| deferred, not answered yet | `interaction.editReply()` |
+| deferred with a loading reply, not answered yet | `interaction.editReply()` |
+| deferred with `ctx.update.defer()` | `interaction.followUp()`: the source message stays |
 | already answered | `interaction.followUp()` |
 
 So a second `ctx.reply()` in the same handler sends a second message instead of

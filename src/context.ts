@@ -9,9 +9,10 @@
  * @module context
  */
 import {
-  ActionRowBuilder,
+  ComponentType,
   EmbedBuilder,
   MessageFlags,
+  MessageFlagsBitField,
   type AnySelectMenuInteraction,
   type AutocompleteInteraction,
   type ButtonInteraction,
@@ -22,6 +23,7 @@ import {
   type GuildBasedChannel,
   type GuildMember,
   type InteractionReplyOptions,
+  type MenuActionItemInteraction,
   type Message,
   type MessageContextMenuCommandInteraction,
   type ModalBuilder,
@@ -50,7 +52,10 @@ export interface SemanticReplyOptions {
 
 /** Callable reply helper with semantic shortcuts. */
 export interface ReplyFn {
-  /** Replies (or follows up / edits, if already responded) with content. */
+  /**
+   * Replies with content. A deferred reply is filled in; after a first answer,
+   * or after `ctx.update.defer()`, it sends a new message instead.
+   */
   (content: ReplyContent): Promise<void>;
   /** Green success embed. */
   success(message: string, options?: SemanticReplyOptions): Promise<void>;
@@ -163,6 +168,16 @@ export interface CommandContext<Options> extends BaseContext<ChatInputCommandInt
 
 /** Context passed to button handlers. `params` is decoded from the customId. */
 export interface ButtonContext<Params> extends BaseContext<ButtonInteraction> {
+  /** Typed parameters decoded from the customId. */
+  readonly params: Params;
+  /** Edit-the-source-message helper. */
+  readonly update: UpdateFn;
+  /** Opens a modal as the response. */
+  readonly showModal: ShowModalFn;
+}
+
+/** Context passed to the handler of an overflow menu item. `params` is decoded from the customId. */
+export interface MenuItemContext<Params> extends BaseContext<MenuActionItemInteraction> {
   /** Typed parameters decoded from the customId. */
   readonly params: Params;
   /** Edit-the-source-message helper. */
@@ -419,7 +434,7 @@ export interface ResolvedDefer {
 /** A short, log-friendly identity for an interaction. */
 export interface InteractionSummary {
   /** What kind of interaction it is. */
-  kind: "command" | "userCommand" | "messageCommand" | "button" | "select" | "modal" | "other";
+  kind: "command" | "userCommand" | "messageCommand" | "button" | "menuItem" | "select" | "modal" | "other";
   /**
    * The command name (with its subcommand, e.g. `"config set"`), or the routing
    * id of a component or modal (without its encoded params).
@@ -449,9 +464,15 @@ export function describeInteraction(interaction: RepliableInteraction): Interact
 
   const routingId = (customId: string): string => customId.split("$")[0] ?? customId;
   if (interaction.isButton()) return { kind: "button", name: routingId(interaction.customId) };
+  if (isMenuItem(interaction)) return { kind: "menuItem", name: routingId(interaction.customId) };
   if (interaction.isAnySelectMenu()) return { kind: "select", name: routingId(interaction.customId) };
   if (interaction.isModalSubmit()) return { kind: "modal", name: routingId(interaction.customId) };
   return { kind: "other", name: "unknown" };
+}
+
+/** Whether an interaction is a click on an overflow menu item. A hand-built interaction may lack the method. */
+export function isMenuItem(interaction: { isMenuActionItem?: () => boolean }): interaction is MenuActionItemInteraction {
+  return interaction.isMenuActionItem?.() ?? false;
 }
 
 /** How long a handler gets before `defer: true` acknowledges for it. */
@@ -481,13 +502,73 @@ function embed(color: number, title: string | undefined, message: string): Embed
   return e;
 }
 
-/** Adds the ephemeral bit to whatever flags a payload already carries. */
-function withEphemeral(options: InteractionReplyOptions): InteractionReplyOptions {
-  const current = typeof options.flags === "number" ? options.flags : 0;
-  return { ...options, flags: (current | MessageFlags.Ephemeral) as InteractionReplyOptions["flags"] };
+/** The bits of a `flags` value, in any of the forms discord.js accepts: a number, a name, an array or a bitfield. */
+export function flagBits(flags: unknown): number {
+  if (flags === undefined || flags === null) return 0;
+  if (typeof flags === "number") return flags;
+  // Also a bitfield of another copy of discord.js, which `resolve` refuses.
+  const { bitfield } = flags as { bitfield?: unknown };
+  return typeof bitfield === "number" ? bitfield : MessageFlagsBitField.resolve(flags as never);
 }
 
-type ComponentInteraction = ButtonInteraction | AnySelectMenuInteraction;
+/** Adds the ephemeral bit to whatever flags a payload already carries. */
+function withEphemeral(options: InteractionReplyOptions): InteractionReplyOptions {
+  return {
+    ...options,
+    flags: (flagBits(options.flags) | MessageFlags.Ephemeral) as InteractionReplyOptions["flags"],
+  };
+}
+
+/** A component of a message, as the API writes it. */
+interface RawComponent {
+  type?: number;
+  disabled?: boolean;
+  components?: RawComponent[];
+  accessory?: RawComponent;
+  items?: RawComponent[];
+  groups?: RawComponent[];
+  /** Of a file component. */
+  file?: { url: string };
+  name?: string;
+}
+
+/** The components that have a `disabled` state. */
+const CAN_BE_DISABLED: ReadonlySet<number | undefined> = new Set([
+  ComponentType.Button,
+  ComponentType.StringSelect,
+  ComponentType.UserSelect,
+  ComponentType.RoleSelect,
+  ComponentType.MentionableSelect,
+  ComponentType.ChannelSelect,
+  ComponentType.MenuActionItem,
+]);
+
+/**
+ * A copy of a component with everything clickable in it disabled, however deep:
+ * rows, containers, the accessory of a section, collapsible items and the
+ * groups of an overflow menu.
+ */
+function disabledCopy(component: RawComponent): RawComponent {
+  const copy: RawComponent = { ...component };
+  if (CAN_BE_DISABLED.has(copy.type)) copy.disabled = true;
+  if (copy.accessory) copy.accessory = disabledCopy(copy.accessory);
+  // A file component is received with the URL of the file, but can only be sent
+  // with a reference to an attachment of the message.
+  if (copy.type === ComponentType.File && copy.name) copy.file = { url: `attachment://${copy.name}` };
+  for (const key of ["components", "items", "groups"] as const) {
+    const children = copy[key];
+    if (children) copy[key] = children.map(disabledCopy);
+  }
+  return copy;
+}
+
+/**
+ * The key of a reply helper that sends a message and returns it. Internal: the
+ * interactive helpers need the message they sent, whichever way it went out.
+ */
+export const SEND: unique symbol = Symbol("djs-bot.send") as never;
+
+type ComponentInteraction = ButtonInteraction | MenuActionItemInteraction | AnySelectMenuInteraction;
 
 /** The reply helpers bound to one interaction, plus the hooks the router uses. */
 export interface Responder {
@@ -521,6 +602,8 @@ class InteractionResponder implements Responder {
   public readonly update?: UpdateFn;
   private queue: Promise<unknown> = SETTLED;
   private timer: NodeJS.Timeout | undefined;
+  /** Whether a `deferUpdate` went through this responder. */
+  private updateDeferred = false;
 
   public constructor(
     private readonly interaction: RepliableInteraction,
@@ -539,6 +622,7 @@ class InteractionResponder implements Responder {
     reply.editReply = (content) => self.editReply(normalize(content));
     reply.fetch = () => self.enqueue(() => interaction.fetchReply());
     reply.delete = () => self.enqueue(() => interaction.deleteReply()) as Promise<void>;
+    Object.defineProperty(reply, SEND, { value: (options: InteractionReplyOptions) => self.send(options) });
     this.reply = reply;
 
     if (interaction.isMessageComponent()) {
@@ -589,13 +673,35 @@ class InteractionResponder implements Responder {
     return this.interaction.deferred || this.interaction.replied;
   }
 
+  /** Whether a loading message is waiting to be filled in. */
+  private get awaitingReply(): boolean {
+    const { interaction } = this;
+    if (!interaction.deferred || interaction.replied) return false;
+    // After a `deferUpdate` there is no loading message: editing "the reply"
+    // would overwrite the message the component is on. discord.js only sets
+    // `ephemeral` in `deferReply`, which tells a raw `deferUpdate` apart.
+    return !this.updateDeferred && !(interaction.isMessageComponent() && interaction.ephemeral === null);
+  }
+
   private respond(options: InteractionReplyOptions): Promise<void> {
     return this.enqueue(async () => {
       this.disarm();
       const { interaction } = this;
-      if (interaction.deferred && !interaction.replied) await interaction.editReply(options as never);
-      else if (interaction.replied) await interaction.followUp(options);
+      if (this.awaitingReply) await interaction.editReply(options as never);
+      else if (this.acknowledged) await interaction.followUp(options);
       else await interaction.reply(options);
+    });
+  }
+
+  /** Like {@link respond}, and returns the message that was sent. */
+  private send(options: InteractionReplyOptions): Promise<Message> {
+    return this.enqueue(async () => {
+      this.disarm();
+      const { interaction } = this;
+      if (this.awaitingReply) return interaction.editReply(options as never);
+      if (this.acknowledged) return interaction.followUp(options);
+      await interaction.reply(options);
+      return interaction.fetchReply();
     });
   }
 
@@ -645,20 +751,19 @@ class InteractionResponder implements Responder {
   private deferUpdate(): Promise<void> {
     return this.enqueue(async () => {
       this.disarm();
-      if (!this.acknowledged) await (this.interaction as ComponentInteraction).deferUpdate();
+      if (this.acknowledged) return;
+      await (this.interaction as ComponentInteraction).deferUpdate();
+      this.updateDeferred = true;
     });
   }
 
   private disableComponents(): Promise<void> {
-    const component = this.interaction as ComponentInteraction;
-    const rows = component.message.components.map((row) => {
-      const builder = ActionRowBuilder.from(row as never) as ActionRowBuilder;
-      for (const child of builder.components as Array<{ setDisabled?: (v: boolean) => unknown }>) {
-        child.setDisabled?.(true);
-      }
-      return builder;
-    });
-    return this.edit({ components: rows } as never);
+    const { message } = this.interaction as ComponentInteraction;
+    const components = (message.components as Array<RawComponent & { toJSON?: () => RawComponent }>).map((component) =>
+      disabledCopy(component.toJSON?.() ?? component),
+    );
+    const isV2 = (flagBits(message.flags) & MessageFlags.IsComponentsV2) !== 0;
+    return this.edit({ components, ...(isV2 ? { flags: MessageFlags.IsComponentsV2 } : {}) } as never);
   }
 
   /** Acknowledges on the handler's behalf, unless it answered in the meantime. */
@@ -668,6 +773,7 @@ class InteractionResponder implements Responder {
       const { interaction } = this;
       if (defer.update && interaction.isMessageComponent()) {
         await (interaction as ComponentInteraction).deferUpdate();
+        this.updateDeferred = true;
       } else {
         await interaction.deferReply(defer.ephemeral ? { flags: MessageFlags.Ephemeral } : {});
       }
@@ -690,6 +796,6 @@ export function createReply(interaction: RepliableInteraction, theme?: Theme): R
 }
 
 /** Builds the {@link UpdateFn} for component interactions. */
-export function createUpdate(interaction: ButtonInteraction | AnySelectMenuInteraction, theme?: Theme): UpdateFn {
+export function createUpdate(interaction: ComponentInteraction, theme?: Theme): UpdateFn {
   return createResponder(interaction, theme).update!;
 }

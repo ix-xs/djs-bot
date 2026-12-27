@@ -20,7 +20,7 @@ bot.start()
   ready                onReady hooks, jobs, presence rotation, health server, auto-deploy
   [running]            interactions, events, triggers, jobs
 SIGINT / SIGTERM
-  shutdown             jobs, hooks, plugins, services, store, client
+  shutdown             handlers and jobs, hooks, plugins, services, store, client
 ```
 
 Everything in `load` happens before the bot connects. A configuration mistake
@@ -80,7 +80,9 @@ After loading, `start()`:
 5. Installs the signal and crash handlers described below.
 6. Logs in.
 
-Calling `start()` a second time does nothing.
+Calling `start()` a second time does nothing. When Discord refuses the
+connection, `start()` rejects and cleans up after itself, so it can be called
+again.
 
 When Discord reports the client ready, the bot logs `Ready` with its tag, its
 guild count and the framework version, then:
@@ -131,12 +133,16 @@ cases:
 So a signal always ends the process, even when a cleanup step hangs.
 
 You can call `shutdown()` yourself too. Called from your own code, it does not
-exit the process. It is safe to call more than once.
+exit the process. It is safe to call more than once: every call gets the same
+shutdown.
 
 In order:
 
-1. **Jobs.** Timers stop, the `signal` of every running job is aborted, and the
-   bot waits for those jobs to finish, 10 seconds at most.
+1. **Handlers and jobs.** The bot takes no new interaction or trigger, and the
+   health endpoint reports that it is not ready. Timers stop and the `signal` of
+   every running job is aborted. Then it waits for the running handlers and jobs
+   to finish, 10 seconds at most. A handler that calls `shutdown()` itself is not
+   waited for.
 2. **Timers and servers.** The presence rotation stops and the health server
    closes.
 3. **Hooks.** The `onShutdown` hooks run, in order.
@@ -148,7 +154,7 @@ In order:
 
 A hook, a `teardown` or a `dispose` that throws is logged and the following
 ones still run, so one failing cleanup does not leave the rest open. After the
-10 seconds, shutdown continues even if a job is still running. Those 10 seconds
+10 seconds, shutdown continues even if something is still running. Those 10 seconds
 are part of the 30 seconds that a signal gives to the whole sequence.
 
 ## Where your code runs
@@ -189,25 +195,25 @@ export default definePlugin({
 
 ## Limits and errors
 
-Each startup phase has its own error codes, all raised before the bot connects:
+Each startup phase has its own error codes, all raised before the bot is online:
 
 | Phase | Error | Cause |
 | --- | --- | --- |
 | Discover | [`DJSBOT_E060`](/api/errors/#djsbot_e060) | A file failed to import, or exports no definition. |
 | Register | [`DJSBOT_E010`](/api/errors/#djsbot_e010) | Two commands share a name. |
-| Register | [`DJSBOT_E011`](/api/errors/#djsbot_e011) | Two buttons, selects or modals share an id. |
+| Register | [`DJSBOT_E011`](/api/errors/#djsbot_e011) | Two buttons, menu items, selects or modals share an id. |
 | Validate | [`DJSBOT_E040`](/api/errors/#djsbot_e040) | A feature or a plugin requires a capability that nothing provides. |
 | Validate | [`DJSBOT_E041`](/api/errors/#djsbot_e041) | A plugin conflicts with a capability that is provided. |
 | Resolve services | [`DJSBOT_E030`](/api/errors/#djsbot_e030) | A service dependency is missing, or dependencies form a cycle. |
 | Connect | [`DJSBOT_E001`](/api/errors/#djsbot_e001) | No token. |
+| Connect | [`DJSBOT_E070`](/api/errors/#djsbot_e070) | A privileged intent is not enabled in the Developer Portal. |
 
 Limits worth knowing:
 
-- Running jobs get 10 seconds to finish during shutdown. A long job should
+- Running handlers and jobs get 10 seconds to finish during shutdown. A long job should
   watch `ctx.signal` and stop early.
 - After a signal, the whole shutdown gets 30 seconds. Past that, the process
   exits with code 1, whatever is still running.
-- Shutdown waits for jobs, not for interaction handlers that are still running.
 - `bot.client` throws until `start()` has created the client.
 
 ## See also

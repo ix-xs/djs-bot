@@ -27,6 +27,9 @@ const base = normalizeBase(process.env.DOCS_BASE || "/djs-bot");
 export default defineConfig({
   site,
   base: base || "/",
+  // The specificity our style sheets were written against (Starlight 0.43 no
+  // longer imposes it).
+  scopedStyleStrategy: "where",
   // Addresses of the previous structure, each pointing at its new home, in
   // every language.
   redirects: Object.fromEntries(

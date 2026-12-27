@@ -348,6 +348,7 @@ export type FieldKind =
   | "radio"
   | "checkboxes"
   | "checkbox"
+  | "color"
   | "text";
 
 /** What `ctx.fields.<name>` holds for each kind of field. */
@@ -381,6 +382,8 @@ export interface FieldOutput<Req extends boolean = boolean> {
   checkboxes: string[];
   /** Whether a single checkbox was ticked. */
   checkbox: boolean;
+  /** The chosen color, as a number (`0x5865f2`); `undefined` only when the field is optional and left empty. */
+  color: Req extends true ? number : number | undefined;
 }
 
 /** Internal descriptor for one modal component. */
@@ -491,6 +494,7 @@ function make<K extends FieldKind, R extends boolean>(
  *   assignee: field.users({ label: "Assign to", maxValues: 1 }),
  *   proof:    field.files({ label: "Screenshots", maxValues: 3 }),
  *   urgent:   field.checkbox({ label: "This is urgent" }),
+ *   accent:   field.color({ label: "Color", default: 0x5865f2 }),
  * }
  */
 export const field = {
@@ -560,6 +564,15 @@ export const field = {
     },
   ): FieldDef<false, "checkbox"> {
     return make("checkbox", config);
+  },
+  /** A color picker. `ctx.fields.x` is a number, which `setColor()` and `ui.container({ accent })` take as is. */
+  color<R extends boolean = false>(
+    config: LabelOpt<R> & {
+      /** The color selected when the modal opens, from `0` to `0xffffff`. */
+      default?: number;
+    },
+  ): FieldDef<R, "color"> {
+    return make("color", config);
   },
   /** A block of markdown shown between fields. Display only: absent from `ctx.fields`. */
   text(content: string): FieldDef<false, "text"> {

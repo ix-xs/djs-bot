@@ -196,6 +196,9 @@ Lancez-le avec `Counter.build({ count: 0 })`. Les conditions préalables vont da
 `guards`, comme sur une commande : un clic rejeté reçoit une erreur éphémère et
 `run` n'est pas appelé. Voir [Gardes](/commands/guards/).
 
+Les actions qui encombreraient la rangée tiennent dans un
+[menu d'actions](/components/overflow-menus/), défini de la même façon.
+
 ## Comment l'identifiant est encodé
 
 Le customId est la clé de routage seule, ou la clé, un `$`, puis les

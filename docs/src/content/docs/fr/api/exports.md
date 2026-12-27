@@ -191,6 +191,18 @@ Voir [Boutons](/components/buttons/).
 | [`InferParams`](/reference/infer-params/) | Type | Déduit l'objet `ctx.params` typé à partir d'une `ParamMap`. |
 | [`ParamMap`](/reference/param-map/) | Type | Table de nom de paramètre → codec, telle que passée à `defineButton`. |
 
+## Menus d'actions
+
+Voir [Menus d'actions](/components/overflow-menus/).
+
+| Export | Genre | À quoi il sert |
+| --- | --- | --- |
+| [`defineMenuItem()`](/reference/define-menu-item/) | Fonction | Définit une action d'un menu d'actions (le bouton « ... »). |
+| [`MenuItemContext`](/reference/menu-item-context/) | Interface | Contexte transmis au gestionnaire d'une action de menu. |
+| [`MenuItemDefinition`](/reference/menu-item-definition/) | Interface | Une action de menu définie. |
+| [`MenuItemInput`](/reference/menu-item-input/) | Interface | Entrée acceptée par `defineMenuItem`. |
+| [`MenuItemVisualOptions`](/reference/menu-item-visual-options/) | Interface | Configuration visuelle d'une action de menu construite. |
+
 ## Menus de sélection
 
 Voir [Menus de sélection](/components/select-menus/).
@@ -244,9 +256,13 @@ Voir [Components V2](/components/components-v2/).
 | Export | Genre | À quoi il sert |
 | --- | --- | --- |
 | [`ui`](/reference/ui/) | Objet | Fabriques de composants concises. |
+| [`CollapsibleItemOptions`](/reference/collapsible-item-options/) | Interface | Un élément d'un `ui.collapsible` : un en-tête qui ouvre et ferme son contenu. |
 | [`ContainerOptions`](/reference/container-options/) | Interface | Options d'apparence d'un `ui.container`. |
+| [`MenuGroupOptions`](/reference/menu-group-options/) | Interface | Un groupe d'actions avec un titre, dans un `ui.menu`. |
 | [`PollOptions`](/reference/poll-options/) | Interface | Options de `ui.poll`. |
-| [`ContainerChild`](/reference/container-child/) | Type | Un composant d'affichage pouvant se placer dans un `ui.container` : un bloc de texte, un séparateur, une section, une galerie de médias, un fichier, ou une rangée d'actions de boutons/menus de sélection. |
+| [`ThumbnailOptions`](/reference/thumbnail-options/) | Interface | Options de `ui.thumbnail`. |
+| [`CollapsibleChild`](/reference/collapsible-child/) | Type | Ce qui peut s'afficher dans un élément d'un `ui.collapsible` : un bloc de texte, un séparateur, une section, une galerie de médias, un fichier ou une rangée d'actions. |
+| [`ContainerChild`](/reference/container-child/) | Type | Ce qui peut se placer dans un `ui.container` : les mêmes composants, et les blocs repliables. |
 
 ## Pagination et confirmation
 
@@ -400,6 +416,7 @@ Voir [Internationalisation](/data/i18n/).
 | [`I18n`](/reference/i18n/) | Interface | Un traducteur produit par `createI18n`. |
 | [`I18nOptions`](/reference/i18n-options/) | Interface | Options de `createI18n`. |
 | [`Messages`](/reference/messages/) | Interface | Un arbre (éventuellement imbriqué) de chaînes de traduction. |
+| [`PluralForms`](/reference/plural-forms/) | Interface | Les formes d'un message qui dépend de `count`, nommées comme dans `Intl.PluralRules`. |
 
 ## Feature flags
 
@@ -420,7 +437,7 @@ Voir [Journal d'audit](/data/audit/).
 | Export | Genre | À quoi il sert |
 | --- | --- | --- |
 | [`createAuditLog()`](/reference/create-audit-log/) | Fonction | Crée un `AuditLog`. |
-| [`loggerAuditSink()`](/reference/logger-audit-sink/) | Fonction | Un sink qui écrit chaque entrée dans le logger structuré. |
+| [`loggerAuditSink()`](/reference/logger-audit-sink/) | Fonction | Un sink qui écrit chaque entrée dans le logger structuré : celui que vous passez, ou le logger du bot quand le sink est dans `defineBot({ audit })`, avec son niveau et son format. |
 | [`memoryAuditSink()`](/reference/memory-audit-sink/) | Fonction | Un sink en mémoire (tampon circulaire borné). |
 | [`storeAuditSink()`](/reference/store-audit-sink/) | Fonction | Un sink qui persiste les entrées dans un `KVStore` (une clé par entrée). |
 | [`AuditEntry`](/reference/audit-entry/) | Interface | Un enregistrement d'audit unique. |
@@ -476,7 +493,7 @@ Voir [Résilience](/production/resilience/).
 | Export | Genre | À quoi il sert |
 | --- | --- | --- |
 | [`createCircuitBreaker()`](/reference/create-circuit-breaker/) | Fonction | **Obsolète.** Utilisez `nc.circuit.create(options)`. Crée un `CircuitBreaker`. |
-| [`createRateLimiter()`](/reference/create-rate-limiter/) | Fonction | **Obsolète.** Use `nc.quota.create({ limit, window })`. Crée un `RateLimiter`. |
+| [`createRateLimiter()`](/reference/create-rate-limiter/) | Fonction | **Obsolète.** Utilisez `nc.quota.create({ limit, window })`. Crée un `RateLimiter`. |
 | [`rateLimit()`](/reference/rate-limit/) | Fonction | Une garde qui autorise `limit` utilisations par `window`, par portée (`"user"` par défaut). |
 | [`retry()`](/reference/retry/) | Fonction | **Obsolète.** Utilisez `nc.async.retry(fn, options)`. Réessaie une fonction asynchrone avec un backoff exponentiel + jitter. |
 | [`timeout()`](/reference/timeout/) | Fonction | **Obsolète.** Utilisez `nc.async.timeout(promise, ms, message)`, la même fonction. Rejette si `promise` ne se termine pas dans le délai `ms` (millisecondes, ou texte tel que `"5s"`). |

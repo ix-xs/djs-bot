@@ -30,6 +30,7 @@ import type {
   ButtonDefinition,
   CommandDefinition,
   JobDefinition,
+  MenuItemDefinition,
   MessageCommandDefinition,
   ModalDefinition,
   SelectRoutable,
@@ -226,6 +227,14 @@ export interface Harness {
       params?: Record<string, unknown>;
     },
   ): Promise<HarnessResult>;
+  /** Invokes the handler of an overflow menu item with typed params. */
+  menuItem(
+    def: MenuItemDefinition,
+    input?: BaseInput & {
+      /** The params decoded from the customId: what `ctx.params` holds. */
+      params?: Record<string, unknown>;
+    },
+  ): Promise<HarnessResult>;
   /** Invokes a select-menu handler (string or native). */
   select(
     def: SelectRoutable,
@@ -305,6 +314,17 @@ function pickSubcommand(def: CommandDefinition, subcommand?: string, group?: str
  * omit it and inject services per call.
  */
 export function createHarness(bot?: Bot): Harness {
+  const click = async (
+    def: ButtonDefinition | MenuItemDefinition,
+    input: BaseInput & { params?: Record<string, unknown> } = {},
+  ): Promise<HarnessResult> => {
+    const { replies, reply, update, showModal } = captureResponders();
+    const ctx = { ...baseCtx(input, bot), reply, update, showModal, params: input.params ?? {} };
+    const gate = await runGuards(def.guards, ctx, input.runGuards ?? true);
+    if (!gate.ok) return { replies, passedGuards: false, rejectionReason: gate.reason };
+    await def.run(ctx as never);
+    return { replies, passedGuards: true };
+  };
   return {
     async command(def, input = {}) {
       const { replies, reply, showModal } = captureResponders();
@@ -344,14 +364,8 @@ export function createHarness(bot?: Bot): Harness {
       await def.run(ctx as never);
       return { replies, passedGuards: true };
     },
-    async button(def, input = {}) {
-      const { replies, reply, update, showModal } = captureResponders();
-      const ctx = { ...baseCtx(input, bot), reply, update, showModal, params: input.params ?? {} };
-      const gate = await runGuards(def.guards, ctx, input.runGuards ?? true);
-      if (!gate.ok) return { replies, passedGuards: false, rejectionReason: gate.reason };
-      await def.run(ctx as never);
-      return { replies, passedGuards: true };
-    },
+    button: click,
+    menuItem: click,
     async select(def, input = {}) {
       const { replies, reply, update, showModal } = captureResponders();
       const ctx = {

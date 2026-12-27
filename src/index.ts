@@ -20,6 +20,7 @@ export {
   defineEvent,
   defineTrigger,
   defineButton,
+  defineMenuItem,
   defineStringSelect,
   defineSelectMenu,
   defineUserSelect,
@@ -51,6 +52,9 @@ export {
   type ButtonDefinition,
   type ButtonInput,
   type ButtonVisualOptions,
+  type MenuItemDefinition,
+  type MenuItemInput,
+  type MenuItemVisualOptions,
   type StringSelectDefinition,
   type SelectMenuDefinition,
   type SelectMenuInput,
@@ -135,6 +139,7 @@ export type {
   UserCommandContext,
   MessageCommandContext,
   ButtonContext,
+  MenuItemContext,
   SelectMenuContext,
   ModalContext,
   ReplyFn,
@@ -200,7 +205,16 @@ export { VERSION, FRAMEWORK_NAME, CUSTOM_ID_MAX_LENGTH, DOCS_URL } from "./const
 export { mention, emoji, timestamp, allowedMentions, TimestampStyles } from "./format.js";
 
 // Component builders (rows + Components V2) and smart caching/resolution
-export { ui, type ContainerChild, type ContainerOptions, type PollOptions } from "./ui.js";
+export {
+  ui,
+  type CollapsibleChild,
+  type CollapsibleItemOptions,
+  type ContainerChild,
+  type ContainerOptions,
+  type MenuGroupOptions,
+  type PollOptions,
+  type ThumbnailOptions,
+} from "./ui.js";
 export { TTLCache, createCache, resolve, isHiddenChannel, type TTLCacheOptions } from "./cache.js";
 
 // Interactive helpers
@@ -221,7 +235,7 @@ export { voice } from "./voice.js";
 export { isShardChild, normalizeSharding, launchShardManager, type ShardingOptions } from "./sharding.js";
 
 // Internationalisation
-export { createI18n, type I18n, type I18nOptions, type Messages } from "./i18n.js";
+export { createI18n, type I18n, type I18nOptions, type Messages, type PluralForms } from "./i18n.js";
 
 // Persistence (key-value stores)
 export {

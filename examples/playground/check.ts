@@ -29,7 +29,6 @@ import {
   PermissionFlagsBits,
   REST,
   Routes,
-  type Message,
 } from "discord.js";
 import {
   ButtonStyle,
@@ -38,14 +37,13 @@ import {
   defineBot,
   defineButton,
   defineCommand,
+  defineMenuItem,
   defineMessageCommand,
   definePlugin,
   defineSelectMenu,
   defineUserCommand,
   defineUserSelect,
   deployCommands,
-  env,
-  loadEnvFile,
   p,
   s,
   subcommand,
@@ -54,9 +52,10 @@ import {
   type DeployResult,
 } from "../../src/index.js";
 
+import nc from "@ix-xs/node-comfort";
 import { closeRestConnections } from "../../src/deploy.js";
 
-loadEnvFile();
+nc.env.load(".env");
 
 const C = { reset: "\x1b[0m", green: "\x1b[32m", red: "\x1b[31m", yellow: "\x1b[33m", gray: "\x1b[90m", bold: "\x1b[1m" };
 const results: Array<{ name: string; ok: boolean; note?: string }> = [];
@@ -212,10 +211,10 @@ function commandSet(topicDescription = "What to look up") {
 async function main(): Promise<void> {
   console.log(`${C.bold}djs-bot live checks${C.reset} ${C.gray}v${VERSION}${C.reset}\n`);
 
-  const token = env("DISCORD_TOKEN");
-  const clientId = env("DISCORD_CLIENT_ID");
-  const guildId = env("DISCORD_DEV_GUILD");
-  const channelId = env.optional("DISCORD_TEST_CHANNEL");
+  const token = nc.env.required("DISCORD_TOKEN");
+  const clientId = nc.env.required("DISCORD_CLIENT_ID");
+  const guildId = nc.env.required("DISCORD_DEV_GUILD");
+  const channelId = nc.env.string("DISCORD_TEST_CHANNEL", { optional: true });
   const rest = new REST().setToken(token);
   const guildRoute = Routes.applicationGuildCommands(clientId, guildId);
 
@@ -324,13 +323,14 @@ async function main(): Promise<void> {
   let markReady!: () => void;
   const ready = new Promise<void>((resolve) => (markReady = resolve));
   const Ping = defineButton({ id: "lt:ping", params: { n: p.number }, label: "Ping", run: () => undefined });
+  const Archive = defineMenuItem({ id: "lt:archive", params: { n: p.number }, label: "Archive", run: () => undefined });
   const Pick = defineSelectMenu({ id: "lt:pick", run: () => undefined });
   const Who = defineUserSelect({ id: "lt:who", run: () => undefined });
 
   const bot = defineBot({
     token,
     clientId,
-    features: [Ping, Pick, Who],
+    features: [Ping, Archive, Pick, Who],
     intents: "auto",
     deploy: { autoDeploy: false },
     logger: { level: "warn" },
@@ -357,7 +357,7 @@ async function main(): Promise<void> {
 
     if (sendable) {
       /** Sends a payload, lets the check inspect what Discord stored, then deletes it. */
-      const roundTrip = async (payload: Parameters<typeof sendable.send>[0], inspect: (message: Message) => void) => {
+      const roundTrip = async (payload: Parameters<typeof sendable.send>[0], inspect: (message: Awaited<ReturnType<NonNullable<typeof sendable>["send"]>>) => void) => {
         const message = await sendable.send(payload);
         try {
           inspect(message);
@@ -385,7 +385,7 @@ async function main(): Promise<void> {
           },
           (m) => {
             assert(m.components.length === 3, `${m.components.length} rows came back, expected 3`);
-            const button = m.resolveComponent(Ping.build({ n: 42 }).toJSON().custom_id);
+            const button = m.resolveComponent((Ping.build({ n: 42 }).toJSON() as { custom_id: string }).custom_id);
             assert(button?.type === ComponentType.Button, "the routed button was not stored with its customId");
           },
         ),
@@ -421,6 +421,31 @@ async function main(): Promise<void> {
             components: [ui.container(ui.text("A file:"), ui.file("attachment://note.txt"))],
           },
           (m) => assert(m.attachments.size === 1, "the attachment is missing"),
+        ),
+      );
+
+      await check("message: overflow menu, collapsible and thumbnail size", () =>
+        roundTrip(
+          {
+            flags: MessageFlags.IsComponentsV2,
+            components: [
+              ui.section({ text: "A section", accessory: ui.thumbnail(avatar, { size: "small", description: "avatar" }) }),
+              ui.section({ text: "Its actions", accessory: ui.menu(Archive.build({ n: 1 })) }),
+              ui.collapsible(
+                { label: "Open", description: "Shown at first", content: "Text", expanded: true },
+                { label: "Closed", content: ["Text", ui.row(Ping.build({ n: 2 }))] },
+              ),
+              ui.row(
+                Ping.build({ n: 3 }),
+                ui.menu({ label: "Group", items: [Archive.build({ n: 2 }), ui.linkItem("Docs", "https://ix-xs.github.io/djs-bot/", { emoji: "📖" })] }),
+              ),
+            ],
+          },
+          (m) => {
+            const types = m.components.map((component) => component.type);
+            assert(types.includes(ComponentType.Collapsible), "the collapsible did not come back");
+            assert(JSON.stringify(m.components).includes("lt:archive$"), "the menu item lost its customId");
+          },
         ),
       );
 

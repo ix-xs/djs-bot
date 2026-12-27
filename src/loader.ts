@@ -22,6 +22,7 @@ const KNOWN_KINDS = new Set([
   "event",
   "trigger",
   "button",
+  "menuItem",
   "select",
   "modal",
   "service",

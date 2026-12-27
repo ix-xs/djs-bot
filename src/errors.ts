@@ -29,7 +29,7 @@ export const ERROR_CATALOGUE = {
   /** Duplicate component id. */
   DJSBOT_E011: {
     title: "Duplicate component id",
-    hint: "Two components share the same id. Button/select/modal ids must be unique per type.",
+    hint: "Two components share the same id. Button, menu item, select and modal ids must be unique per type.",
   },
   /** Invalid command or option name. */
   DJSBOT_E012: {
@@ -39,12 +39,12 @@ export const ERROR_CATALOGUE = {
   /** Invalid component id. */
   DJSBOT_E013: {
     title: "Invalid component id",
-    hint: "Button/select/modal ids must be non-empty and must not contain '$' (reserved as the customId separator). Use ':' or '-' to namespace.",
+    hint: "Button, menu item, select and modal ids must be non-empty and must not contain '$' (reserved as the customId separator). Use ':' or '-' to namespace.",
   },
   /** Invalid modal definition. */
   DJSBOT_E014: {
     title: "Invalid modal definition",
-    hint: "A modal holds 1 to 5 components. A select takes 1-25 options, a radio group 2-10, a checkbox group 1-10.",
+    hint: "A modal holds 1 to 5 components. A select takes 1-25 options, a radio group 2-10, a checkbox group 1-10. A default color is an integer from 0 to 0xffffff.",
   },
   /** Invalid command definition. */
   DJSBOT_E015: {
@@ -94,7 +94,7 @@ export const ERROR_CATALOGUE = {
   /** Privileged intent required. */
   DJSBOT_E070: {
     title: "Privileged intent required",
-    hint: "An event needs a privileged intent. Enable it in the Developer Portal, or set intents:'auto'.",
+    hint: "Enable the intent in the Developer Portal (Bot > Privileged Gateway Intents), or drop it with `intents: { remove: [...] }`.",
   },
   /** Invalid job schedule. */
   DJSBOT_E080: {

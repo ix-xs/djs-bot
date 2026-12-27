@@ -193,6 +193,9 @@ Start it with `Counter.build({ count: 0 })`. Preconditions go in `guards`, the
 same way as on a command: a rejected click gets an ephemeral error and `run` is
 not called. See [Guards](/commands/guards/).
 
+Several actions that would crowd the row fit in an
+[overflow menu](/components/overflow-menus/), defined the same way.
+
 ## How the id is encoded
 
 The customId is the routing key alone, or the key, a `$`, and the params:

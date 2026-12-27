@@ -164,8 +164,8 @@ If a word in the docs is unfamiliar, it is defined here.
   only the additions, updates and removals.
 
 **Dev guild**
-: A test server that mirrors every command so changes appear instantly instead
-  of propagating globally for up to an hour.
+: A test server that mirrors every command so changes appear instantly,
+  where a global command waits for each Discord client to refresh its copy.
 
 **Introspection mode**
 : How `deploy`, `clear`, `doctor` and `explain` import your entry file:

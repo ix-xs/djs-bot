@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { MessageFlags } from "discord.js";
+import { MessageFlags, MessageFlagsBitField } from "discord.js";
 import { createResponder, describeInteraction, resolveDefer } from "../src/context.js";
 import { field, defineModal } from "../src/index.js";
 import { fakeInteraction, methods } from "./fakes.js";
@@ -55,6 +55,45 @@ describe("ctx.reply", () => {
     const i = fakeInteraction();
     await responder(i).reply.ephemeral({ content: "x", flags: MessageFlags.SuppressEmbeds });
     expect(flagsOf(i.calls[0])).toBe(MessageFlags.SuppressEmbeds | MessageFlags.Ephemeral);
+  });
+
+  it("keeps flags given by name, as an array or as a bitfield", async () => {
+    const both = MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral;
+    for (const flags of ["IsComponentsV2", ["IsComponentsV2"], { bitfield: MessageFlags.IsComponentsV2 }]) {
+      const i = fakeInteraction();
+      const value = Array.isArray(flags) || typeof flags === "string" ? flags : new MessageFlagsBitField(flags.bitfield);
+      await responder(i).reply.ephemeral({ components: [], flags: value as never });
+      expect(flagsOf(i.calls[0])).toBe(both);
+    }
+  });
+
+  it("does not overwrite the source message after an update deferral", async () => {
+    // The panel the button is on used to be replaced by the error.
+    const a = fakeInteraction({ kind: "button", customId: "x" });
+    const r = responder(a);
+    await r.update!.defer();
+    await r.reply.error("failed");
+    await r.reply("again");
+    expect(methods(a)).toEqual(["deferUpdate", "followUp", "followUp"]);
+
+    // The same with the automatic deferral...
+    const b = fakeInteraction({ kind: "button", customId: "x" });
+    const auto = responder(b);
+    auto.armDefer({ ephemeral: false, update: true, afterMs: 0 });
+    await auto.reply("done");
+    expect(methods(b)).toEqual(["deferUpdate", "followUp"]);
+
+    // ...with one made on the raw interaction...
+    const c = fakeInteraction({ kind: "button", customId: "x" });
+    await c.deferUpdate();
+    await responder(c).reply("done");
+    expect(methods(c)).toEqual(["deferUpdate", "followUp"]);
+
+    // ...while a loading reply is still filled in.
+    const d = fakeInteraction({ kind: "button", customId: "x" });
+    await d.deferReply({});
+    await responder(d).reply("done");
+    expect(methods(d)).toEqual(["deferReply", "editReply"]);
   });
 
   it("ignores a second defer", async () => {

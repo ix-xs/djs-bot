@@ -11,7 +11,7 @@ npm install -D tsx typescript @types/node
 | Prérequis | |
 | --- | --- |
 | Node.js | 22.23.4 ou plus sur la 22, 24.22.1 ou plus sur la 24, 26.12.1 ou plus. Node.js 23 et 25 ne sont pas pris en charge |
-| discord.js | 14.27 ou plus sur la 14, installé par vous (dépendance de pair) |
+| discord.js | 14.29 ou plus sur la 14, installé par vous (dépendance de pair) |
 | Modules | Modules ES et CommonJS. Trois points d'entrée : `@ix-xs/djs-bot`, `@ix-xs/djs-bot/plugins`, `@ix-xs/djs-bot/testing` |
 | TypeScript | Déclarations incluses. `tsx` exécute les fichiers `.ts` sans étape de compilation ; il est facultatif |
 | Dépendances | Une seule : `@ix-xs/node-comfort` 3.0 |

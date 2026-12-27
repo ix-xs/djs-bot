@@ -30,6 +30,24 @@ describe("i18n", () => {
   it("pluralizes with count", () => {
     expect(i18n.t("en", "items", { count: 1 })).toBe("1 item");
     expect(i18n.t("en", "items", { count: 5 })).toBe("5 items");
+    expect(i18n.t("en", "items", { count: 0 })).toBe("0 items");
+    expect(i18n.t("en", "items")).toBe("{count} items");
+  });
+  it("follows the plural rules of each language", () => {
+    const plural = createI18n({
+      resources: {
+        fr: { items: { one: "{count} objet", other: "{count} objets" } },
+        pl: { items: { one: "{count} plik", few: "{count} pliki", many: "{count} plików", other: "{count} pliku" } },
+        ru: { items: { one: "{count} файл", other: "{count} файлов" } },
+        "not a locale": { items: { one: "one", other: "other" } },
+      },
+    });
+    const forms = (locale: string, ...counts: number[]) => counts.map((count) => plural.t(locale, "items", { count }));
+    expect(forms("fr", 0, 1, 2)).toEqual(["0 objet", "1 objet", "2 objets"]);
+    expect(forms("pl", 1, 3, 5)).toEqual(["1 plik", "3 pliki", "5 plików"]);
+    // A form that is not given falls back to `other`, and an odd key to English.
+    expect(forms("ru", 3)).toEqual(["3 файлов"]);
+    expect(forms("not a locale", 0, 1)).toEqual(["other", "one"]);
   });
 });
 

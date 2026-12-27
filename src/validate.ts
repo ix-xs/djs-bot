@@ -45,7 +45,7 @@ export function assertMenuName(name: string): void {
 }
 
 /**
- * Validates a component routing id (button/select/modal). It must be non-empty,
+ * Validates a component routing id (button, menu item, select, modal). It must be non-empty,
  * short enough to leave room for encoded params, and must not contain the `$`
  * customId separator.
  * @throws {BotError} `DJSBOT_E013`

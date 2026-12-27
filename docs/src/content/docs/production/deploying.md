@@ -43,7 +43,7 @@ fast a change shows up.
 
 | Scope | Visible in | A change shows up |
 | --- | --- | --- |
-| Global | Every server the bot is in (and DMs, depending on its contexts) | Within about an hour |
+| Global | Every server the bot is in (and DMs, depending on its contexts) | Once each Discord client has refreshed its copy |
 | Guild | One server | At once |
 
 A command is global by default. Add `guilds` to deploy it only to the servers
@@ -133,9 +133,9 @@ decides, and defaults to `true` unless `NODE_ENV` is `production`.
 | not `production` | no | The real plan is deployed: global commands globally, scoped ones to their guilds |
 | `production` | either | Nothing, unless `autoDeploy: true`, which deploys the real plan |
 
-The first row is the development mirror. It exists because a global command can
-take an hour to show up, and nobody wants to wait that long to test a renamed
-option. The mirror goes through the same comparison, so restarting without
+The first row is the development mirror. It exists because a change to a
+global command only shows once each Discord client has refreshed its copy, and
+nobody wants to wait to test a renamed option. The mirror goes through the same comparison, so restarting without
 touching a command writes nothing.
 
 The automatic deploy is forgiving: a failure is logged as `Auto-deploy failed`
@@ -247,7 +247,7 @@ before the first request, so a deploy over the limit is refused with
 | User context-menu commands per scope | 15 |
 | Message context-menu commands per scope | 15 |
 | Command creations per guild and per day | 200 |
-| Global command propagation | up to about an hour |
+| Global command propagation | not immediate: each Discord client refreshes its copy |
 
 A scope is the global list, or the list of one guild: a guild can hold 100
 global slash commands plus 100 of its own. When one guild receives everything

@@ -71,7 +71,7 @@ Tout ce que `defineBot` accepte est décrit dans
 ## Suffixes de fichier
 
 Le chargeur n'importe un fichier que si son nom, sans l'extension, se termine par
-l'un de ces douze suffixes :
+l'un de ces treize suffixes :
 
 | Suffixe | Contient | Défini avec | Page |
 | --- | --- | --- | --- |
@@ -81,6 +81,7 @@ l'un de ces douze suffixes :
 | `.event` | Un écouteur d'événement de la passerelle (*gateway*) | `defineEvent` | [Événements et intents](/events/events-and-intents/) |
 | `.trigger` | Un répondeur automatique aux messages | `defineTrigger` | [Déclencheurs de messages](/events/triggers/) |
 | `.button` | Un bouton | `defineButton` | [Boutons](/components/buttons/) |
+| `.menuitem` | Une action d'un menu d'actions | `defineMenuItem` | [Menus d'actions](/components/overflow-menus/) |
 | `.select` | Un menu de sélection | `defineStringSelect` et les variantes natives | [Menus de sélection](/components/select-menus/) |
 | `.modal` | Une modale (formulaire) | `defineModal` | [Modales](/components/modals/) |
 | `.service` | Un service injectable | `defineService` | [Services](/architecture/services/) |

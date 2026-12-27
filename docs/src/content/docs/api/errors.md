@@ -324,7 +324,7 @@ and an exception it throws is swallowed.
 | [`DJSBOT_E041`](#djsbot_e041) | Capability conflict | Startup |
 | [`DJSBOT_E050`](#djsbot_e050) | Invalid option value | Reserved |
 | [`DJSBOT_E060`](#djsbot_e060) | Loader error | Startup |
-| [`DJSBOT_E070`](#djsbot_e070) | Privileged intent required | Reserved |
+| [`DJSBOT_E070`](#djsbot_e070) | Privileged intent required | `bot.start()` |
 | [`DJSBOT_E080`](#djsbot_e080) | Invalid job schedule | Definition |
 
 "Definition" means the error is thrown by the `define*()` call itself, as soon
@@ -377,9 +377,9 @@ from its own file and also listed in a `defineFeature`. Run
 ### `DJSBOT_E011`
 
 **Duplicate component id.** Hint: two components share the same id;
-button/select/modal ids must be unique per type.
+button/menu item/select/modal ids must be unique per type.
 
-Two buttons, two select menus or two modals share an `id`. Ids are unique per
+Two buttons, two menu items, two select menus or two modals share an `id`. Ids are unique per
 type, so a button and a modal may use the same one. Namespace them to stay out
 of trouble: `ticket:close`, `poll:vote`.
 
@@ -409,7 +409,8 @@ than 32 characters.
 must not contain `$` (reserved as the customId separator); use `:` or `-` to
 namespace.
 
-Raised by `defineButton`, the select menu definitions and `defineModal` when
+Raised by `defineButton`, `defineMenuItem`, the select menu definitions and
+`defineModal` when
 the `id` is empty, contains `$`, or is longer than 100 characters.
 
 ### `DJSBOT_E014`
@@ -588,14 +589,15 @@ the loader recognises.
 
 ### `DJSBOT_E070`
 
-**Privileged intent required.** Hint: an event needs a privileged intent;
-enable it in the Developer Portal, or set `intents: "auto"`.
+**Privileged intent required.** Hint: enable the intent in the
+Developer Portal (Bot > Privileged Gateway Intents), or drop it with
+`intents: { remove: [...] }`.
 
-Reserved. The current version never raises it. When the automatic selection
-of intents includes a privileged one, the framework logs a warning at load, and
-`djs-bot doctor` and `djs-bot explain` list the intents concerned. If one of
-them is not switched on in the Developer Portal, the connection itself fails,
-with the discord.js error `DisallowedIntents`.
+Raised by `bot.start()` when Discord refuses the connection because a privileged
+intent is not switched on. The detail names the privileged intents the bot asks
+for, and `cause` holds the original error. Before that, the framework logs a
+warning at load, and `djs-bot doctor` and `djs-bot explain` list the same
+intents. With `sharding`, the shard that is refused raises it.
 
 Turn the intent on under **Bot**, **Privileged Gateway Intents**:
 

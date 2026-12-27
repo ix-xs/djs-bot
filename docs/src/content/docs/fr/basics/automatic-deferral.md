@@ -57,14 +57,14 @@ export default defineCommand({
 | --- | --- |
 | `true` | Diffère publiquement, seulement s'il n'y a pas de réponse au bout de 2 s. |
 | `"ephemeral"` | Pareil, avec un état de chargement visible par vous seul. |
-| `"update"` | Pour les boutons et les menus de sélection : accuse réception sans message de chargement, puis utilisez `ctx.update(...)`. |
+| `"update"` | Pour les boutons, les actions de menu et les menus de sélection : accuse réception sans message de chargement, puis utilisez `ctx.update(...)`. |
 | `{ after: 0 }` | Diffère immédiatement. |
 | `{ after: "1s", ephemeral: true }` | Choisit le délai et la visibilité. |
 | `false` | Ne diffère jamais celle-ci, même quand une valeur par défaut est définie. |
 
 `defer` est accepté par `defineCommand`, `subcommand`, `defineUserCommand`,
-`defineMessageCommand`, `defineButton`, toutes les définitions de menus de
-sélection et `defineModal`. Une sous-commande sans `defer` propre utilise celui
+`defineMessageCommand`, `defineButton`, `defineMenuItem`, toutes les définitions
+de menus de sélection et `defineModal`. Une sous-commande sans `defer` propre utilise celui
 de sa commande parente, puis la valeur par défaut du bot.
 
 :::caution[La visibilité est fixée au moment du différé]
@@ -98,8 +98,10 @@ chargement, et `ctx.update()` modifie alors cette réponse plutôt que le messag
 sur lequel se trouve le composant. Réglez `"update"` sur les composants qui
 appellent `ctx.update`, y compris quand `defaults.defer` vaut `true`.
 
-Sur tout ce qui n'est pas un bouton ou un menu de sélection, `"update"` se
-comporte comme `true`.
+Après un différé `"update"`, `ctx.reply` envoie un nouveau message : une erreur
+ou une confirmation ne remplace jamais le message d'origine.
+
+Sur une commande ou une modale, `"update"` se comporte comme `true`.
 
 ## Gestionnaires qui ouvrent une modale
 
