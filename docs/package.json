@@ -15,7 +15,7 @@
     "@astrojs/starlight": "^0.43.4",
     "@fontsource-variable/bricolage-grotesque": "^6.0.1",
     "@fontsource/fragment-mono": "^6.0.0",
-    "astro": "^7.5.3",
+    "astro": "^7.5.4",
     "github-slugger": "^2.0.0",
     "sharp": "^0.35.6"
   }
